@@ -8,6 +8,7 @@
 
     <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/x-icon" href="{{ asset('foto/arna-logo.png') }}">
 
     <title>ARWANA TEST</title>
     <!-- Styles -->

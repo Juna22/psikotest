@@ -5,9 +5,26 @@ function set_timer(timer) {
 
     var countDownDate = new Date(timer).getTime();
 
-    var x = setInterval(function () {
-        var now = new Date().getTime();
-        var distance = countDownDate - now;
+    var x = setInterval(function () {	
+	const tanggal = new Date();
+	const options = {
+  		timeZone: 'Asia/Jakarta', // Asia/Jakarta corresponds to UTC +7 (WIB)
+ year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false
+		};
+
+	const wibTime = new Intl.DateTimeFormat('en-US', options).format(tanggal);
+	var obj = new Date(wibTime);
+	var nows = obj.getTime();
+
+	var now = new Date().getTime();
+	//console.log("Date in WIB :", nows); 
+        var distance = countDownDate - nows;
         var minutes = Math.floor(
             (distance % (1000 * 60 * 60 * 24)) / (1000 * 60)
         );
@@ -32,8 +49,24 @@ function ses_timer_ist_9(timer) {
     var countDownDate = new Date(timer).getTime();
 
     var x = setInterval(function () {
+const tanggal = new Date();
+	const options = {
+  		timeZone: 'Asia/Jakarta', // Asia/Jakarta corresponds to UTC +7 (WIB)
+ year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false
+		};
+
+	const wibTime = new Intl.DateTimeFormat('en-US', options).format(tanggal);
+	var obj = new Date(wibTime);
+	var nows = obj.getTime();
+
         var now = new Date().getTime();
-        var distance = countDownDate - now;
+        var distance = countDownDate - nows;
         var minutes = Math.floor(
             (distance % (1000 * 60 * 60 * 24)) / (1000 * 60)
         );

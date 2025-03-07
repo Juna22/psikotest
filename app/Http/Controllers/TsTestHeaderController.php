@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\UserHelper;
+use App\Mail\UserMail;
 use App\Models\User;
 use App\Models\Ts_grouptest_header;
 use App\Models\Ts_grouptest_detail;
@@ -14,9 +15,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use PhpOffice\PhpSpreadsheet\Reader\Xml\Style\Alignment;
 use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use PDF;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class TsTestHeaderController extends Controller
 {
@@ -102,7 +107,7 @@ class TsTestHeaderController extends Controller
         $data['fl_readonly'] = '';
         $data['action'] = url('admin/datatest');
         $data['button_aksi'] = '<button type="submit" class="btn btn-success btn-sm float-right">
-                                    <i class="fas fa-save"></i> Simpan
+                                    <i class="fas fa-paper-plane"></i> Kirim
                                 </button>';
         $data['tabletest'] = '';
         $data['arr_groups'] = Ts_grouptest_header::orderBy('gth_seq')->get();
@@ -154,6 +159,11 @@ class TsTestHeaderController extends Controller
                     "INSERT INTO ts_test_details (id_header,seq,kode_soal,waktu) 
                      (SELECT $head->id, gtd_seq, gtd_kat, gtd_times FROM ts_grouptest_details WHERE gtd_kode = '$request->group_kode' );"
                 );
+
+ 		$start = date('d-m-Y', strtotime($request->tgl_mulai)) . ' ' . $request->jam_mulai;
+                $end = date('d-m-Y', strtotime($request->tgl_selesai)) . ' ' . $request->jam_selesai;
+
+                Mail::to($request->email)->send(new UserMail($request->subject, $request->body, $start, $end));
 
                 return redirect(url('admin/datatest'))->with('success', 'Data Inserted Successfully');
             } catch (Exception $e) {
@@ -432,7 +442,6 @@ class TsTestHeaderController extends Controller
         return view('admin.datatest.show', $data, compact('access_user'));
     }
 
-
     public function destroy($id)
     {
         $id = decrypt($id);
@@ -543,7 +552,7 @@ class TsTestHeaderController extends Controller
 
                 $out .= '<tr nobr="true">';
                 $out .= '<td class="text-center text-success">
-                            <span class="fas fa-check" onClick="setUser(\'' . $dt->name . '\',\'' . $dt->no_ktp . '\',\'' . $dt->id_karyawan . '\');" style="cursor:pointer;"></span>
+                            <span class="fas fa-check" onClick="setUser(\'' . $dt->name . '\',\'' . $dt->no_ktp . '\',\'' . $dt->id_karyawan . '\',\''.$dt->email . '\');" style="cursor:pointer;"></span>
                         </td>';
                 $out .= '<td class="text-left">' . $dt->name . '</td>';
                 $out .= '<td class="text-center">' . $dt->no_ktp . '</td>';
@@ -757,7 +766,8 @@ class TsTestHeaderController extends Controller
                         <tr nobr="true" style="background-color:#ffb5b5;">
                             <td style="width:13%;"><b>CATEGORY</b></td>
                             <td style="width:22%;"><b>SUB CATEGORIES</b></td>
-                            <td style="width:65%;"><b>RESULT</b></td>
+                            <td style="width:7%;" align="center"><b>SCORE</b></td>
+                            <td style="width:58%;"><b>RESULT</b></td>
                         </tr>';
 
             if (!empty($arr_jawabs)) {
@@ -765,7 +775,7 @@ class TsTestHeaderController extends Controller
 
 
                     $out .= '<tr nobr="true">
-                            <td colspan="3" style="background-color:#ffb5b5;" align="left">' . $arr_groups[$gkode] . '</td>
+                            <td colspan="4" style="background-color:#ffb5b5;" align="left">' . $arr_groups[$gkode] . '</td>
                          </tr>';
 
 
@@ -786,6 +796,7 @@ class TsTestHeaderController extends Controller
                             }
 
                         } else {
+                            $ncore = 0;
                             $n_result = '??';
                         }
 
@@ -793,6 +804,7 @@ class TsTestHeaderController extends Controller
                         $out .= '<tr nobr="true">
                                     <td align="center">' . $subkode . '</td>
                                     <td>' . $subnama . '</td>
+                                    <td align="center">' . $ncore . '</td>
                                     <td>' . $n_result . '</td>
                                 </tr>';
 
@@ -1027,8 +1039,6 @@ class TsTestHeaderController extends Controller
         return $out;
     }
 
-
-
     public function getresume(Request $request)
     {
 
@@ -1057,7 +1067,6 @@ class TsTestHeaderController extends Controller
         }
 
     }
-
 
     public function saveresume(Request $request)
     {
@@ -1338,6 +1347,724 @@ class TsTestHeaderController extends Controller
 
 
         PDF::Output('Report Test - ' . $head->user->name . '.pdf', 'I');
+    }
+
+    
+    function exportExcel($id){
+
+
+         $head = Ts_test_header::find($id);
+
+        header("Content-type: application/x-msexcel"); 
+	    header('Content-Disposition: attachment; filename="'.$head->user->name.'.xls"');
+
+
+
+        $out = '<table border="0" width="100%"  cellspacing="0" cellpadding="0" align="center" style="font-size:12px;">
+                    <tr nobr="true" nobr="true">
+                        <td align="center"><b>HASIL TEST</b></td>
+                    </tr>
+                    <tr nobr="true" nobr="true">
+                        <td align="center"><hr></td>
+                    </tr>';
+        $out .= '</table>';
+
+        $out .= '<table border="0" width="100%"  cellspacing="0" cellpadding="3">
+                    <tr nobr="true" nobr="true">
+                        <td width="15%" align="left"><b>Nama</b></td>
+                        <td width="45%" align="left"><b>: ' . $head->user->name . '</b></td>
+                        <td width="15%" align="left"><b>Level Jabatan</b></td>
+                        <td width="25%" align="left"><b>: ' . $head->level_jabatan->lvl_nama . '</b></td>
+                    </tr>
+
+                    <tr nobr="true" nobr="true">
+                        <td align="left"><b>ID Karyawan</b></td>
+                        <td align="left"><b>: ' . $head->user->id_karyawan . '</b></td>
+                        <td align="left"><b>Tgl Mulai</b></td>
+                        <td align="left"><b>: ' . date('d-m-Y H:i', strtotime($head->tgl_mulai)) . '</b></td>
+                    </tr>
+
+                    <tr nobr="true" nobr="true">
+                        <td align="left"><b>No. KTP</b></td>
+                        <td align="left"><b>: ' . $head->user->no_ktp . '</b></td>
+                        <td align="left"><b>Tgl Selesai</b></td>
+                        <td align="left"><b>: ' . date('d-m-Y H:i', strtotime($head->tgl_selesai)) . '</b></td>
+                    </tr>';
+        $out .= '</table>';
+
+        $out .= '<br>';
+        $out .= '<br>';
+
+
+        $out .= '<table border="1" width="100%"  cellspacing="0" cellpadding="3">
+                    <tr nobr="true"  nobr="true">
+                        <td width="5%" align="center"><b>#</b></td>
+                        <td width="25%" align="left"><b>Nama Test</b></td>
+                        <td width="10%" align="center"><b>Durasi</b></td>
+                        <td width="10%" align="center"><b>Selesai</b></td>
+                        <td width="12%" align="center"><b>Jawaban Benar</b></td>
+                        <td width="10%" align="right"><b>Score</b></td>
+                        <td width="28%" align="left"><b>Resume</b></td>
+                    </tr>';
+
+        $dettest = Ts_test_detail::orderBy('seq')->where('id_header', $id)->get();
+        if ($dettest) {
+
+            $no = 0;
+            foreach ($dettest as $det) {
+
+                $benarsalah = '-';
+                $score = '-';
+
+                if ($det->soal_info->kat_scoring_type == 'MSDT') {
+                    $gethelp = UserHelper::ScoreMSDT($det->soal_info->kat_tabel_jawab, $det->id);
+                    $score = $gethelp['score'];
+                } elseif ($det->soal_info->kat_scoring_type == 'BENARSALAH') {
+                    $gethelp = UserHelper::ScoreBenarSalah($det->soal_info->kat_tabel_jawab, $det->id, 1);
+                    $benarsalah = $gethelp['benarsalah'];
+                    $score = $gethelp['score'];
+                } elseif ($det->soal_info->kat_scoring_type == 'BENARSALAH2') {
+                    $gethelp = UserHelper::ScoreBenarSalah($det->soal_info->kat_tabel_jawab, $det->id, 2);
+                    $benarsalah = $gethelp['benarsalah'];
+                    $score = $gethelp['score'];
+                } elseif ($det->soal_info->kat_scoring_type == 'SUMSCORE') {
+                    $gethelp = UserHelper::ScoreSummary($det->soal_info->kat_tabel_jawab, $det->id);
+                    $score = $gethelp['score'];
+                }
+
+                $selesai = UserHelper::checkDurasi($det->start_at, $det->finish_at);
+
+                $out .= '<tr nobr="true" nobr="true">';
+                $out .= '<td align="center">' . ++$no . '</td>';
+                $out .= '<td>' . $det->soal_info->kat_nama . '</td>';
+                $out .= '<td align="center">' . $det->waktu . 'm</td>';
+                $out .= '<td align="center">' . $selesai . '</td>';
+                $out .= '<td align="center" class="str">' . $benarsalah . '</td>';
+                $out .= '<td align="right">' . $score . '</td>';
+                $out .= '<td>' . $det->resume . '</td>';
+
+                $out .= '</tr>';
+            }
+        }
+        $out .= '</table>';
+
+
+        if ($dettest) {
+
+            $no = 0;
+            foreach ($dettest as $det2) {
+
+                $selesai = UserHelper::checkDurasi($det2->start_at, $det2->finish_at);
+
+                $start_at = !empty($det2->start_at) ? date('d-m-Y H:i', strtotime($det2->start_at)) : '';
+                $finish_at = !empty($det2->finish_at) ? date('d-m-Y H:i', strtotime($det2->finish_at)) : '';
+
+                $out .= '<table border="0" width="100%"  cellspacing="0" cellpadding="0" align="center" style="font-size:12px;">
+                            <tr nobr="true" nobr="true">
+                                <td align="left"><b>' . ++$no . '. ' . $det2->soal_info->kat_nama . '</b></td>
+                            </tr>
+                            <tr nobr="true" nobr="true">
+                                <td align="center"><hr></td>
+                            </tr>';
+                $out .= '</table>';
+
+                $out .= '<table border="0" width="100%"  cellspacing="0" cellpadding="3">
+                            <tr nobr="true" nobr="true">
+                                <td width="10%" align="left"><b>Mulai</b></td>
+                                <td width="70%" align="left"><b>:</b> ' . $start_at . '</td>
+                                <td width="10%" align="left"><b>Waktu</b></td>
+                                <td width="10%" align="left"><b>:</b> ' . $det2->waktu . 'm</td>
+                            </tr>
+
+                            <tr nobr="true" nobr="true">
+                                <td align="left"><b>Selesai</b></td>
+                                <td align="left"><b>:</b> ' . $finish_at . '</td>
+                                <td align="left"><b>Durasi</b></td>
+                                <td align="left"><b>:</b> ' . $selesai . '</td>
+                            </tr>
+
+                            <tr nobr="true" nobr="true">
+                                <td align="left"><b>Resume</b></td>
+                                <td align="left" colspan="3"><b>:</b> ' . $det2->resume . '</td>
+                            </tr>
+                        </table>';
+
+                $out .= '<br>';
+                $out .= '<br>';
+
+                $out .= $this->tableresult($det2->id, $det2->soal_info->kat_tabel_jawab, true);
+            }
+        }
+
+        echo $out;
+    }
+
+    public function exportExcelOld($id){
+
+        $head = Ts_test_header::find($id);
+
+        $spreadsheet = new Spreadsheet();
+        $activeWorksheet = $spreadsheet->getActiveSheet();
+
+        $activeWorksheet->getColumnDimension('A')->setWidth("5");
+        $activeWorksheet->getColumnDimension('B')->setWidth("15");
+        $activeWorksheet->getColumnDimension('C')->setWidth("10");
+        $activeWorksheet->getColumnDimension('D')->setWidth("20");
+        $activeWorksheet->getColumnDimension('E')->setWidth("20");
+        $activeWorksheet->getColumnDimension('F')->setWidth("20");
+        $activeWorksheet->getColumnDimension('G')->setWidth("10");
+        $activeWorksheet->getColumnDimension('H')->setWidth("20");
+        $activeWorksheet->getColumnDimension('I')->setWidth("20");
+        
+        $styleArrayFirstRow = [
+            'font' => [
+                'bold' => true,
+            ]
+        ];
+
+        $borderStyleHead = [
+            'font' => [
+                'bold' => true,
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' =>  \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN
+                ]
+            ],
+            'alignment' => [
+                'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+                'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+            ]
+
+        ];
+
+        $borderStyle = [
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' =>  \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN
+                    ]
+                ]
+
+        ];
+
+        $activeWorksheet->mergeCells('A1:I1');
+        $activeWorksheet->mergeCells('A2:B2');
+        $activeWorksheet->mergeCells('A3:B3');
+        $activeWorksheet->mergeCells('A4:B4');
+        $activeWorksheet->mergeCells('A5:B5');
+        $activeWorksheet->getStyle('A1')->getAlignment()->setHorizontal('center');        
+        $activeWorksheet->setCellValue('A1', 'Hasil test');
+
+        $activeWorksheet->getStyle('A1:A5')->applyFromArray($styleArrayFirstRow);
+        $activeWorksheet->getStyle('B1:B5')->applyFromArray($styleArrayFirstRow);
+        $activeWorksheet->getStyle('C1:C5')->applyFromArray($styleArrayFirstRow);
+        $activeWorksheet->getStyle('E1:E5')->applyFromArray($styleArrayFirstRow);
+        $activeWorksheet->getStyle('F1:F6')->applyFromArray($styleArrayFirstRow);
+        $activeWorksheet->getStyle('G1:G6')->applyFromArray($styleArrayFirstRow);
+
+        $activeWorksheet->setCellValue('A2', 'Nama Lengkap');
+        $activeWorksheet->setCellValue('A3', 'No KTP');
+        $activeWorksheet->setCellValue('A4', 'ID Karyawan');
+        $activeWorksheet->setCellValue('A5', 'Jenis Kelamin');
+
+        $activeWorksheet->setCellValue('C2', ' : ');
+        $activeWorksheet->setCellValue('C3', ' : ');
+        $activeWorksheet->setCellValue('C4', ' : ');
+        $activeWorksheet->setCellValue('C5', ' : ');
+
+        $activeWorksheet->setCellValue('D2', $head->user->name);
+        $activeWorksheet->getCell('D3')->setValueExplicit($head->user->no_ktp, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING2);
+        $activeWorksheet->getCell('D4')->setValueExplicit($head->user->id_karyawan, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING2);
+        $activeWorksheet->setCellValue('D5', $head->user->jns_kelamin == 'L' ? 'Laki-laki' : 'Perempuan');
+
+        $activeWorksheet->setCellValue('F2', 'Level Jabatan');
+        $activeWorksheet->setCellValue('F3', 'Group Test');
+        $activeWorksheet->setCellValue('F4', 'Tgl Mulai');
+        $activeWorksheet->setCellValue('F5', 'Tgl Selesai');
+        $activeWorksheet->setCellValue('F6', 'Keterangan');
+
+        $activeWorksheet->setCellValue('G2', ' : ');
+        $activeWorksheet->setCellValue('G3', ' : ');
+        $activeWorksheet->setCellValue('G4', ' : ');
+        $activeWorksheet->setCellValue('G5', ' : ');
+        $activeWorksheet->setCellValue('G6', ' : ');
+
+        $activeWorksheet->setCellValue('H2', $head->level_jabatan->lvl_nama);
+        $activeWorksheet->setCellValue('H3', $head->group_test->gth_nama);
+        $activeWorksheet->setCellValue('H4', $head->tgl_mulai);
+        $activeWorksheet->setCellValue('H5', $head->tgl_selesai);
+        $activeWorksheet->setCellValue('H6', $head->keterangan);
+
+        $activeWorksheet->getStyle('A8')->getAlignment()->setHorizontal('center');
+        $activeWorksheet->mergeCells('B8:C8');
+        $activeWorksheet->mergeCells('F8:G8');
+        $activeWorksheet->setCellValue('A8', 'No');
+        $activeWorksheet->setCellValue('B8', 'Nama Test');
+        $activeWorksheet->setCellValue('D8', 'Durasi');
+        $activeWorksheet->setCellValue('E8', 'Selesai');
+        $activeWorksheet->setCellValue('F8', 'Jawaban Benar');
+        $activeWorksheet->setCellValue('H8', 'Score');
+        $activeWorksheet->setCellValue('I8', 'Resume');
+        
+        foreach(range('A','I') as $v){
+            $activeWorksheet->getStyle($v.'8')->applyFromArray($borderStyleHead);
+        }
+        
+        $dettest = Ts_test_detail::orderBy('seq')->where('id_header', $id)->get();
+        $arrtabel_1 = array(
+            'ts_jawab_soal1s',
+            'ts_jawab_soal2s',
+            'ts_jawab_soal4s',
+            'ts_jawab_soal5s',
+            'ts_jawab_soal8s',
+            'ts_jawab_soal9s',
+            'ts_jawab_soal10s',
+            'ts_jawab_soal11s',
+            'ts_jawab_soal14s',
+            'ts_jawab_soal15s',
+            'ts_jawab_soal16s',
+            'ts_jawab_soal18s',
+            'ts_jawab_soal19s',
+            'ts_jawab_soal20s',
+            'ts_jawab_soal21s',
+            'ts_jawab_soal22s',
+        );
+        $arrtabel_3 = array('ts_jawab_soal3s');
+        $arrtabel_6 = array('ts_jawab_soal6s');
+        $arrtabel_7 = array('ts_jawab_soal7s');
+        $arrtabel_12 = array('ts_jawab_soal12s');
+        $arrtabel_13 = array('ts_jawab_soal13s');
+        $arrtabel_17 = array('ts_jawab_soal17s');
+
+        $cellTest = 9;
+        $no =1;
+        foreach ($dettest as $key) {
+            $activeWorksheet->mergeCells('B'.$cellTest.':C'.$cellTest);
+            $activeWorksheet->mergeCells('F'.$cellTest.':G'.$cellTest);
+
+            $benarsalah = '-';
+            $score = '-';
+
+            if ($key->soal_info->kat_scoring_type == 'MSDT') {
+                $gethelp = UserHelper::ScoreMSDT($key->soal_info->kat_tabel_jawab, $key->id);
+                $score = $gethelp['score'];
+            } elseif ($key->soal_info->kat_scoring_type == 'BENARSALAH') {
+                $gethelp = UserHelper::ScoreBenarSalah($key->soal_info->kat_tabel_jawab, $key->id, 1);
+                $benarsalah = $gethelp['benarsalah'];
+                $score = $gethelp['score'];
+            } elseif ($key->soal_info->kat_scoring_type == 'BENARSALAH2') {
+                $gethelp = UserHelper::ScoreBenarSalah($key->soal_info->kat_tabel_jawab, $key->id, 2);
+                $benarsalah = $gethelp['benarsalah'];
+                $score = $gethelp['score'];
+            } elseif ($key->soal_info->kat_scoring_type == 'SUMSCORE') {
+                $gethelp = UserHelper::ScoreSummary($key->soal_info->kat_tabel_jawab, $key->id);
+                $score = $gethelp['score'];
+            }
+
+            $selesai = UserHelper::checkDurasi($key->start_at, $key->finish_at);
+
+            $activeWorksheet->setCellValue('A'.$cellTest, $no++);
+            $activeWorksheet->setCellValue('B'.$cellTest, $key->soal_info->kat_nama);
+            $activeWorksheet->setCellValue('D'.$cellTest, $key->waktu);
+            $activeWorksheet->setCellValue('E'.$cellTest, $selesai);
+            $activeWorksheet->setCellValue('F'.$cellTest, $benarsalah);
+            $activeWorksheet->setCellValue('H'.$cellTest, $score);
+            $activeWorksheet->setCellValue('I'.$cellTest, $key->resume);
+
+            foreach(range('A','I') as $v){
+                $activeWorksheet->getStyle($v.$cellTest)->applyFromArray($borderStyle);
+            }
+            
+            $cellTest++;
+        }
+        $table = null;
+        foreach ($dettest as $key) {
+            $activeWorksheet->getStyle('A1:A5')->applyFromArray($styleArrayFirstRow);
+            $activeWorksheet->mergeCells('A'.$cellTest + 2 .':I'.$cellTest + 2 );
+            $activeWorksheet->getStyle('A'.$cellTest + 2)->getAlignment()->setHorizontal('center');        
+            $activeWorksheet->getStyle('A'.$cellTest + 2 .':A'.$cellTest + 2)->applyFromArray($styleArrayFirstRow);
+            $activeWorksheet->setCellValue('A'.$cellTest + 2, $key->soal_info->kat_nama);
+            $activeWorksheet->getStyle('A'.$cellTest + 2)->getFont()->getColor()->setARGB(\PhpOffice\PhpSpreadsheet\Style\Color::COLOR_RED);
+
+            $table = $key->soal_info->kat_tabel_jawab;
+            if (in_array($table, $arrtabel_1)) {
+    
+                $hasillist = DB::table($table)->where('id_detail', $key->id)->orderBy('id')->get();
+                $benar = DB::table($table)->where('id_detail', $key->id)->whereColumn('kunci_jawaban', '=', 'jawaban')->get();
+                
+                $activeWorksheet->setCellValue('B'.$cellTest+3, 'Benar');
+                $activeWorksheet->setCellValue('C'.$cellTest+3, count($benar));
+                $activeWorksheet->setCellValue('B'.$cellTest+4, 'Salah');
+                $activeWorksheet->setCellValue('C'.$cellTest+4, count($hasillist) - count($benar));
+
+                $activeWorksheet->setCellValue('A'.$cellTest+5, 'No');                
+                $activeWorksheet->mergeCells('B'.$cellTest + 5 .':E'.$cellTest + 5 );
+                $activeWorksheet->setCellValue('B'.$cellTest+5, 'Jawaban');
+                $activeWorksheet->mergeCells('F'.$cellTest + 5 .':H'.$cellTest + 5 );
+                $activeWorksheet->setCellValue('F'.$cellTest+5, 'Kunci Jawaban');
+                $activeWorksheet->setCellValue('I'.$cellTest+5, 'Hasil');
+                
+                foreach(range('A','I') as $v){
+                    $activeWorksheet->getStyle($v.$cellTest+5)->applyFromArray($borderStyle);
+                }
+
+                $no = 0;
+                foreach ($hasillist as $f) {
+
+                    $activeWorksheet->mergeCells('B'.$cellTest + 6 .':E'.$cellTest + 6 );
+                    $activeWorksheet->mergeCells('F'.$cellTest + 6 .':H'.$cellTest + 6 );
+                    $corect = $f->jawaban == $f->kunci_jawaban ? 'TRUE' : 'FALSE';
+                    $activeWorksheet->setCellValue('A'.$cellTest+6, ++$no);
+                    $activeWorksheet->setCellValue('B'.$cellTest+6, $f->jawaban);
+                    $activeWorksheet->setCellValue('F'.$cellTest+6, $f->kunci_jawaban);
+                    $activeWorksheet->setCellValue('I'.$cellTest+6, $corect);
+                    foreach(range('A','I') as $v){
+                        $activeWorksheet->getStyle($v.$cellTest+6)->applyFromArray($borderStyle);
+                    }
+                    $cellTest++;
+                }
+
+                $cellTest++;
+            } 
+            else if (in_array($table, $arrtabel_3)) {
+    
+                $hasillist = DB::table($table)->where('id_detail', '=', $key->id)->orderBy('id')->get();
+                $benar = DB::table($table)->where('id_detail', '=', $key->id)->whereColumn('kunci_jawaban1', '=', 'jawaban1')->whereColumn('kunci_jawaban2', '=', 'jawaban2')->get();
+    
+                $activeWorksheet->setCellValue('B'.$cellTest+3, 'Benar');
+                $activeWorksheet->setCellValue('C'.$cellTest+3, count($benar));
+                $activeWorksheet->setCellValue('B'.$cellTest+4, 'Salah');
+                $activeWorksheet->setCellValue('C'.$cellTest+4, count($hasillist) - count($benar));
+
+                $activeWorksheet->setCellValue('A'.$cellTest+5, 'No');                
+                $activeWorksheet->mergeCells('B'.$cellTest + 5 .':D'.$cellTest + 5 );
+                $activeWorksheet->setCellValue('B'.$cellTest+5, 'Jawaban 1');
+                $activeWorksheet->setCellValue('E'.$cellTest+5, 'Jawaban 2');
+                $activeWorksheet->mergeCells('F'.$cellTest + 5 .':G'.$cellTest + 5 );
+                $activeWorksheet->setCellValue('F'.$cellTest+5, 'Kunci Jawaban 1');
+                $activeWorksheet->setCellValue('H'.$cellTest+5, 'Kunci Jawaban 2');
+                $activeWorksheet->setCellValue('I'.$cellTest+5, 'Hasil');
+                foreach(range('A','I') as $v){
+                    $activeWorksheet->getStyle($v.$cellTest+5)->applyFromArray($borderStyle);
+                }
+    
+                $no = 0;
+                foreach ($hasillist as $f) {
+    
+                    $corect = ($f->jawaban1 == $f->kunci_jawaban1 && $f->jawaban2 == $f->kunci_jawaban2) ? 'TRUE' : 'FALSE';
+
+                    
+                    $activeWorksheet->setCellValue('A'.$cellTest+6, ++$no);                
+                    $activeWorksheet->mergeCells('B'.$cellTest + 6 .':D'.$cellTest + 6 );
+                    $activeWorksheet->setCellValue('B'.$cellTest+6, $f->jawaban1);
+                    $activeWorksheet->setCellValue('E'.$cellTest+6, $f->jawaban2);
+                    $activeWorksheet->mergeCells('F'.$cellTest + 6 .':G'.$cellTest + 6 );
+                    $activeWorksheet->setCellValue('F'.$cellTest+6, $f->kunci_jawaban1);
+                    $activeWorksheet->setCellValue('H'.$cellTest+6, $f->kunci_jawaban2);
+                    $activeWorksheet->setCellValue('I'.$cellTest+6, $corect);
+                    foreach(range('A','I') as $v){
+                        $activeWorksheet->getStyle($v.$cellTest+6)->applyFromArray($borderStyle);
+                    }
+                    $cellTest++;
+                }
+                $cellTest++;
+    
+            } 
+            else if (in_array($table, $arrtabel_6)) {
+    
+                $cellTest = $cellTest - 2;
+                $hasillist = DB::table($table)->where('id_detail', '=', $key->id)->orderBy('id_soal')->get();
+
+                
+                $activeWorksheet->setCellValue('A'.$cellTest+5, 'No');                
+                $activeWorksheet->mergeCells('B'.$cellTest + 5 .':C'.$cellTest + 5 );
+                $activeWorksheet->setCellValue('B'.$cellTest+5, '[P]');
+                $activeWorksheet->mergeCells('D'.$cellTest + 5 .':E'.$cellTest + 5 );
+                $activeWorksheet->setCellValue('D'.$cellTest+5, 'Jawaban [P]');
+                $activeWorksheet->mergeCells('F'.$cellTest + 5 .':G'.$cellTest + 5 );
+                $activeWorksheet->setCellValue('F'.$cellTest+5, '[K]');
+                $activeWorksheet->mergeCells('H'.$cellTest + 5 .':I'.$cellTest + 5 );
+                $activeWorksheet->setCellValue('H'.$cellTest+5, 'Jawaban [K]');
+                foreach(range('A','I') as $v){
+                    $activeWorksheet->getStyle($v.$cellTest+5)->applyFromArray($borderStyle);
+                }
+    
+                $no = 0;
+                foreach ($hasillist as $f) {
+                    
+                    foreach(range('A','I') as $v){
+                        $activeWorksheet->getStyle($v.$cellTest+6)->applyFromArray($borderStyle);
+                    }
+                    $activeWorksheet->setCellValue('A'.$cellTest+6, ++$no);                
+                    $activeWorksheet->mergeCells('B'.$cellTest + 6 .':C'.$cellTest + 6 );
+                    $activeWorksheet->setCellValue('B'.$cellTest+6, $f->seq_p);
+                    $activeWorksheet->mergeCells('D'.$cellTest + 6 .':E'.$cellTest + 6 );
+                    $activeWorksheet->setCellValue('D'.$cellTest+6, $f->jawaban_p);
+                    $activeWorksheet->mergeCells('F'.$cellTest + 6 .':G'.$cellTest + 6 );
+                    $activeWorksheet->setCellValue('F'.$cellTest+6, $f->seq_k);
+                    $activeWorksheet->mergeCells('H'.$cellTest + 6 .':I'.$cellTest + 6 );
+                    $activeWorksheet->setCellValue('H'.$cellTest+6, $f->jawaban_k);
+                    $cellTest++;
+                }
+                $cellTest++;
+            } 
+            else if (in_array($table, $arrtabel_12)) {
+    
+                $cellTest = $cellTest - 2;
+    
+                $getVal = UserHelper::ScoreMSDT($table, $key->id);
+                
+                $answer = $getVal['answer'];
+                $MSDT = $getVal['MSDT'];
+                $const = $getVal['const'];
+                 
+                $activeWorksheet->setCellValue('B'.$cellTest+5, 'Tabel Jawaban :');
+                $activeWorksheet->mergeCells('B'.$cellTest + 5 .':I'.$cellTest + 5 );
+                foreach(range('B','I') as $v){
+                    $activeWorksheet->getStyle($v.$cellTest+5)->applyFromArray($borderStyle);
+                }
+    
+                $chr = 66;
+                for ($nomor = 1; $nomor <= 64; $nomor++) {
+                    $pilihan = !empty($answer[$nomor]) ? $answer[$nomor] : '';
+                    $activeWorksheet->getStyle(chr($chr).$cellTest + 6)->applyFromArray($borderStyle);
+                    $activeWorksheet->setCellValue(chr($chr).$cellTest+6, $nomor . '. ' . $pilihan); 
+                    $chr++;
+                    if ((($nomor) % 8) == 0) {
+                        $chr = 66;
+                        $cellTest++;
+                    }
+                }
+
+
+                //A
+                $activeWorksheet->setCellValue('B'.$cellTest + 6, 'Jawaban [A] :');
+                $activeWorksheet->mergeCells('B'.$cellTest + 6 .':I'.$cellTest + 6 );
+                foreach(range('B','I') as $v){
+                    $activeWorksheet->getStyle($v.$cellTest+6)->applyFromArray($borderStyle);
+                }
+                
+                $chr = 66;
+                for ($j = 1; $j <= 8; $j++):
+                    $activeWorksheet->getStyle(chr($chr).$cellTest + 7)->applyFromArray($borderStyle);
+                    $activeWorksheet->setCellValue(chr($chr).$cellTest + 7, 'Baris ' . $j . ' = ' . $MSDT['A'][$j] );
+                    $chr++;
+                endfor;
+    
+                // B
+                $activeWorksheet->setCellValue('B'.$cellTest + 8, 'Jawaban [B] :');
+                $activeWorksheet->mergeCells('B'.$cellTest + 8 .':I'.$cellTest + 8 );
+                foreach(range('B','I') as $v){
+                    $activeWorksheet->getStyle($v.$cellTest+8)->applyFromArray($borderStyle);
+                }
+                
+                $chr = 66;
+                for ($j = 1; $j <= 8; $j++):
+                    $activeWorksheet->getStyle(chr($chr).$cellTest + 9)->applyFromArray($borderStyle);
+                    $activeWorksheet->setCellValue(chr($chr).$cellTest + 9, 'Baris ' . $j . ' = ' . $MSDT['B'][$j] );
+                    $chr++;
+                endfor;
+    
+                // Koreksi
+                $activeWorksheet->setCellValue('B'.$cellTest + 10, 'Koreksi :');
+                $activeWorksheet->mergeCells('B'.$cellTest + 10 .':I'.$cellTest + 10 );
+                foreach(range('B','I') as $v){
+                    $activeWorksheet->getStyle($v.$cellTest+10)->applyFromArray($borderStyle);
+                }
+                $chr = 66;
+                for ($j = 1; $j <= 8; $j++):
+                    $activeWorksheet->getStyle(chr($chr).$cellTest + 11)->applyFromArray($borderStyle);
+                    $activeWorksheet->setCellValue(chr($chr).$cellTest + 11, 'Baris ' . $const[$j] );
+                    $chr++;
+                endfor;    
+    
+                // Jumlah
+                $activeWorksheet->setCellValue('B'.$cellTest + 12, 'Jumlah :');
+                $activeWorksheet->mergeCells('B'.$cellTest + 12 .':I'.$cellTest + 12 );
+                foreach(range('B','I') as $v){
+                    $activeWorksheet->getStyle($v.$cellTest+12)->applyFromArray($borderStyle);
+                }
+                $chr = 66;
+                for ($j = 1; $j <= 8; $j++):
+                    $activeWorksheet->getStyle(chr($chr).$cellTest + 13)->applyFromArray($borderStyle);
+                    $activeWorksheet->setCellValue(chr($chr).$cellTest + 13, $MSDT['totalAB'][$j] );
+                    $chr++;
+                endfor;
+        
+        
+        
+                for ($i = 1; $i <= 11; $i++):
+                    $chr = 66;
+                    for ($j = 1; $j <= 8; $j++):
+                        $activeWorksheet->getStyle(chr($chr).$cellTest + 14)->applyFromArray($borderStyle);
+                        if ($i == 1 && $j == 2):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'TO' );
+                        elseif ($i == 1 && $j == 4):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'RO' );
+                        elseif ($i == 1 && $j == 6):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'E' );
+                        elseif ($i == 1 && $j == 8):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'O' );
+                        elseif ($i == 2 && $j == 1):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'DS' );
+                        elseif ($i == 3 && $j == 1):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'Mi' );
+                        elseif ($i == 4 && $j == 1):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'Au' );
+                        elseif ($i == 5 && $j == 1):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'Co' );
+                        elseif ($i == 6 && $j == 1):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'Bu' );
+                        elseif ($i == 7 && $j == 1):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'Dv' );
+                        elseif ($i == 8 && $j == 1):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'Ba' );
+                        elseif ($i == 9 && $j == 1):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, 'E' );
+                        elseif ($i == 2 && $j == 8):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['Ds'] );
+                        elseif ($i == 3 && $j == 4):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['Mi'] );
+                        elseif ($i == 4 && $j == 2):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['Au'] );
+                        elseif (($i == 5 && $j == 2) || ($i == 5) && ($j == 4)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['Co'] );
+                        elseif (($i == 6) && ($j == 6)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['Bu'] );
+                        elseif (($i == 7) && ($j == 4) || ($i == 7) && ($j == 6)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['Dv'] );
+                        elseif (($i == 8) && ($j == 2) || ($i == 8) && ($j == 6)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['Ba'] );
+                        elseif (($i == 9) && ($j == 2) || ($i == 9) && ($j == 4) || ($i == 9 && $j == 6)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['EH'] );
+                        elseif (($i == 11) && ($j == 2)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['TO'] );
+                        elseif (($i == 11) && ($j == 4)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['RO'] );
+                        elseif (($i == 11) && ($j == 6)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['E'] );
+                        elseif (($i == 11) && ($j == 8)):
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, $MSDT['O'] );
+                        else:
+                            $activeWorksheet->setCellValue(chr($chr).$cellTest + 14, '' );
+                        endif;
+                        $chr++;
+                    endfor;
+                    $cellTest++;
+                endfor;
+        
+                $cellTest = $cellTest + 8;
+                $cellTest++;
+            } 
+            else if (in_array($table, $arrtabel_13)) {
+    
+                $data = UserHelper::get_data_EPPS($table, $key->id);
+                
+                $users = DB::table('ts_test_details')
+                ->select('users.jns_kelamin')
+                ->leftJoin('ts_test_headers', 'ts_test_details.id_header', 'ts_test_headers.id')
+                ->leftJoin('users', 'ts_test_headers.no_ktp', 'users.no_ktp')
+                ->where('ts_test_details.id', $key->id)
+                ->first();
+
+                $chr = 66;
+                foreach ($data['arr_table'] as $key => $a) {
+                    $activeWorksheet->setCellValue(chr($chr).$cellTest+5, $key);
+                    $chr++;
+                }
+                foreach ($data['arr_res'] as $res) {
+                    $activeWorksheet->setCellValue(chr($chr).$cellTest+5, $res);
+                    $chr++;
+                }
+                
+                $notr = 1;
+                foreach ($data['arr_table'] as $baris => $a_kolom) {
+                    $chr = 66;
+                    $row = $cellTest;
+                    foreach ($a_kolom as $kolom => $a_isi) {
+                        $activeWorksheet->setCellValue(chr($chr).$row+6, $a_isi['no'] . '. ' . $a_isi['jawaban']);
+                        $row++;
+                        $notr++;
+                        if ($notr % 6 == 0) {
+                            $notr = 1;
+                            $row = $cellTest;
+                            $chr++;
+                        }
+                    }
+                    
+                }
+                
+                // $out .= $getVal['arr_table'];
+    
+            } 
+            // else if (in_array($table, $arrtabel_17)) {
+    
+            //     $hasillist = DB::table($table)->where('id_detail', '=', $id)->orderBy('id')->get();
+            //     $score = DB::table($table)->where('id_detail', '=', $id)->sum('score');
+            //     $out .= '<table style="width:100%;">
+            //                 <tr nobr="true">
+            //                     <td style="width:7%;"><b>Score</b></td>
+            //                     <td colspan="3" style="width:93%;"><b>: <span id="lbl_score_ttl_atas_' . $id . '">' . $score . '</span></b></td>
+            //                 </tr>
+            //             </table>';
+    
+            //     $out .= '<br>';
+    
+            //     $out .= '<table class="adaborder" style="width:100%;">
+            //                 <tr nobr="true" style="background-color:#ffbf00;">
+            //                     <td style="width:7%;" align="center"><b>#</b></td>
+            //                     <td style="width:3%;"><b>Soal</b></td>
+            //                     <td style="width:26%;"><b>Jawaban</b></td>
+            //                     <td style="width:23%;"><b>Kunci Jawaban</b></td>
+            //                     <td style="width:10%;" align="right"><b>Score</b></td>';
+    
+               
+    
+            //     $out .= '</tr>';
+            //     $no = 0;
+            //     foreach ($hasillist as $f) {
+    
+            //         $out .= '<tr nobr="true">
+            //                     <td align="center">' . ++$no . '</td>
+            //                     <td>' . $f->soal . '</td>
+            //                     <td>' . $f->jawaban . '</td>
+            //                     <td>' . $f->kunci_jawaban . '</td>
+            //                     <td align="right"><span id="' . $id . '_lbl_score_row_' . $f->id . '">' . $f->score . '</span></td>';
+    
+            //         $out .= '</tr>';
+            //     }
+    
+            //     $out .= '<tr nobr="true" style="background-color:#ffbf00;">
+            //                 <td colspan="4" align="right"><b>Total Score</b></td>
+            //                 <td align="right"><b><span id="lbl_score_ttl_bawah_' . $id . '">' . $score . '</span></b></td>';
+            //     // if (!$viewpdf) {
+            //     //     $out .= '<td align="center"></td>';
+            //     // }
+            //     $out .= '</tr>';
+    
+    
+            //     $out .= '</table>';
+            // } 
+            //else {
+    
+    
+            //     $out .= '<table class="table table-bordered table-hover table-sm">
+            //             <tr nobr="true" class="bg-warning">
+            //                 <td style="width:50px;" class="text-center">Data tidak ditemukan.</td>
+            //             </tr>';
+            //     $out .= '</table>';
+            // }
+            $cellTest = $cellTest + 4;
+            $cellTest++;
+
+        }
+
+        
+
+        $writer = new Xlsx($spreadsheet);
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="'. urlencode('export.xlsx').'"');
+        $writer->save('php://output');
     }
 
 }

@@ -33,7 +33,7 @@
                         </div>
                     </div>
                     <div class="card-body">
-                    <form id="frm-data" class="form-horizontal" method="POST" action="{{ url('admin/datatestgroup') }}">
+                        <form id="frm-data" class="form-horizontal" method="POST" action="{{ url('admin/datatestgroup') }}">
                             {!! $method !!}
                             @csrf
                             <div class="row">
@@ -157,7 +157,6 @@
                                             </div>
                                         </div>
                                     </div>
-
                                 </div>
 
                                 <div class="col-md-5">
@@ -171,12 +170,12 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </form>
 
                         {{-- <div class="card-footer clearfix">
                             {!! $button_aksi !!}
                         </div> --}}
-                    </form>
+                    </div>
                 </div>
                 <div class="card card-warning card-outline">
                     <div class="card-header">
@@ -186,12 +185,23 @@
                         </h3>
 
                         <div class="card-tools">
+                            <div class="btn-group">
+                                <a class="btn btn-danger btn-sm btn-hasil" type="button" data-toggle="modal" data-target="#modal-hasil">
+                                    <i class="fa fa-fw fa-book"></i> Hasil
+                                </a>
+                            </div>
 
+                            @php
+                            if ($data->tgl_selesai > date('Y-m-d')) :                            
+                            @endphp
                             <div class="btn-group">
                                 <a class="btn btn-success btn-sm btn-input-peserta" type="button" data-toggle="modal" data-target="#modal-tambahPeserta">
                                     <i class="fa fa-plus-circle"></i> Tambah
                                 </a>
                             </div>
+                            @php
+                            endif
+                            @endphp
                             <button type="button" class="btn btn-default btn-sm" data-card-widget="collapse">
                                 <i class="fas fa-minus"></i>
                             </button>
@@ -208,6 +218,7 @@
                                         <table class="table table-sm order-list table-bordered" id="listPeserta">
                                             <thead>
                                                 <tr>
+                                                    <th class="text-center">#</th>
                                                     <th class="text-center">Tgl Mulai</th>
                                                     <th class="text-center">Tgl Selesai</th>
                                                     <th class="text-center">Plant</th>
@@ -230,20 +241,69 @@
             </div>
         </div>
 
-        {{-- <div class="modal fade modal-form" id="modal-detail" data-backdrop="static">
+        <div class="modal fade modal-form" id="modal-hasil" data-backdrop="static">
             <div class="modal-dialog modal-xl">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">Detail Test Peserta</h5>
+                        <h5 class="modal-title">Hasil Test Peserta</h5>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
+                    <div class="mt-3 mr-3 ml-3 ">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="opt_peserta">ID Karyawan - Nama Peserta</label>
+                                    <select name="opt_peserta"
+                                    class="form-control select2 form-control-sm @error('opt_peserta') is-invalid @enderror"
+                                    id="opt_peserta" style="width: 100%;" required >
+                                        <option value="">...</option>                                            
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label for="jenis_test">Jenis Test</label>
+                                    <select name="jenis_test"
+                                    class="form-control select2 form-control-sm @error('jenis_test') is-invalid @enderror"
+                                    id="jenis_test" style="width: 100%;" required >
+                                        <option value="0">All Test</option>
+                                        @if ($dettest)
+                                            @php
+                                                foreach ($dettest as $list) {
+                                                    echo '<option value="' . $list->gtd_kat.'">'. $list->kat_nama.'</option>';
+                                                }
+                                            @endphp
+                                        @endif
+                                        
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-1">
+                                <div class="form-group">
+                                    <label for="" style="color: white">asd</label>
+                                    <a class="btn btn-danger btn-sm btn-show-pdf" type="button" href="javascript:void(0)" onclick="show_pdf()">
+                                        <i class="fas fa-file-pdf"></i> 
+                                        Export
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {{-- <div class="row">
+                            <div class="col-md-12" id='head-hasil'>
+                            </div>
+                        </div> --}}
+                    </div>
 
-                    <div class="modal-body" id="mdl-dtl-body"></div>
+                    <div class="modal-body" id="body-hasil">
+                        <div id='head-hasil'></div>
+                        <div id="hasiltest"></div>
+                    </div>
                 </div>
             </div>
-        </div> --}}
+        </div>
 
         <div class="modal fade modal-form" id="modal-tambahPeserta" data-backdrop="static">
             <div class="modal-dialog modal-xl">
@@ -259,6 +319,24 @@
                         <form id="frm-inputPerserta" data-parsley-validate
                             class="form-horizontal form-label-left">                               
                             <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="plant">Plant</label>
+                                        <select name="plant"
+                                        class="form-control select2 form-control-sm @error('plant') is-invalid @enderror"
+                                        id="plant" style="width: 100%;" required >
+                                            <option value="">...</option>
+                                            @if ($plant)
+                                                @php
+                                                    foreach ($plant as $list) {
+                                                        echo '<option value="' . $list->plant_code.'">'. $list->plant_code .' - ' . $list->plant . '</option>';
+                                                    }
+                                                @endphp
+                                            @endif
+                                            
+                                        </select>
+                                    </div>
+                                </div>
                                 <div class="col-md-6">
                                     <div class="form-group">
                                         <label for="nama_peserta">ID Karyawan - Nama Peserta</label>
@@ -266,13 +344,13 @@
                                         class="form-control select2 form-control-sm @error('nama_peserta') is-invalid @enderror"
                                         id="nama_peserta" style="width: 100%;" required >
                                             <option value="">...</option>
-                                            @if ($listPesertaAvaliable)
+                                            {{-- @if ($listPesertaAvaliable)
                                                 @php
                                                     foreach ($listPesertaAvaliable as $list) {
                                                         echo '<option value="' . $list->no_ktp.'">'. $list->id_karyawan .' - ' . $list->name . '</option>';
                                                     }
                                                 @endphp
-                                            @endif
+                                            @endif --}}
                                             
                                         </select>
                                     </div>
@@ -285,18 +363,6 @@
                                         id="no_ktp" placeholder="No KTP"
                                         readonly>
                                         @error('no_ktp')
-                                        <div class="invalid-feedback">
-                                            {{ $message }}
-                                        </div>
-                                        @enderror
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-group">
-                                        <label for="plant">Plant</label>
-                                        <input type="text" name="plant" id="plant" class="form-control form-control-sm @error('plant') @enderror"
-                                        placeholder="Plant"readonly>
-                                        @error('plant')
                                         <div class="invalid-feedback">
                                             {{ $message }}
                                         </div>
@@ -399,6 +465,52 @@
                     </div>
                 </div>
             </div>
+        </div>        
+    </div>
+    
+    <div class="modal fade" id="modal-lg">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title"><span id="resume_title"></span></h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <form id="frm-resume" class="form-horizontal" method="POST" action="{{ route('latihansubmit') }}">
+                    <div class="modal-body">
+
+                        <input type="hidden" name="resume_id" class="form-control form-control-sm" id="resume_id"
+                            readonly>
+                        <input type="hidden" name="resume_type" class="form-control form-control-sm" id="resume_type"
+                            readonly>
+                        <input type="hidden" name="resume_detid" class="form-control form-control-sm" id="resume_detid"
+                            readonly>
+                        <div class="form-group">
+                            <label for="resume_txt"><span id="resume_text_label"></span></label>
+                            <textarea name="resume_txt" class="form-control form-control-sm" id="resume_txt" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Close</button>
+                        <button type="button" onclick="SaveResume()" class="btn btn-success btn-sm">Submit</button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="modal-pdf">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                @php
+                    $link = url('/admin/datatest/cetakpdf') . '/' . encrypt($data->id);
+                @endphp
+                <iframe id="frame_pdf" src="" style="height:700px;width:100%;border:none;"
+                    title="Export Pdf"></iframe>
+            </div>
         </div>
     </div>
 @endsection
@@ -449,6 +561,12 @@
                 dataType: "json",
                 url: "{{ $urlData }}",
                 success: function(response) {
+                    list = '<option value="">...</option>'
+                    for (let i = 0; i < response.length; i++) {
+                        list += '<option value="'+ response[i].id_head +'">'+ response[i].idkaryawan +' - '+ response[i].nama +'</option>'
+                        
+                    }
+                    $('#opt_peserta').html(list)
                     var table = $('#listPeserta').DataTable({
                         paging: false,
                         processing: true,
@@ -457,6 +575,10 @@
                         aaData: response,
                         bDestroy: true,
                         columns: [
+                            { 
+                                data: 'no',
+                                className: "text-center" 
+                            },
                             { 
                                 data: 'mulai',
                                 className: "text-center" 
@@ -637,6 +759,152 @@
                 }
             });
         })
+
+        $('#jenis_test').on('change', function(){
+            getHasil()
+        })
+
+        $('#opt_peserta').on('change', function(){
+            
+            $('#head-hasil').html('')
+            $('#hasiltest').html('')
+            getHasil()
+        })
+
+        $('#plant').on('change', function(){
+            
+            $.ajax({
+                type: "GET",
+                dataType: "json",
+                url: "{{ url('/admin/datatestgroup/listUserByPlant') }}/"+ $('#plant').val(),
+                data: {
+                },
+                success: function(response) {
+                    list = '<option value="">...</option>'
+                    for (let i = 0; i < response.length; i++) {
+                        list += '<option value="'+ response[i].no_ktp +'">'+ response[i].id_karyawan +' - '+ response[i].name +'</option>'
+                        
+                    }
+                    $('#nama_peserta').html(list)
+                },
+                error: function(response) {
+                    var errors = response.responseJSON;
+                    console.log(errors.message);
+                    toastr.error(errors.message);
+                }
+            });
+        })
+
+        $('.btn-hasil').on('click', function () {  
+            $('#head-hasil').html('')
+            $('#hasiltest').html('')
+            $('#opt_peserta').val('');
+            $('#opt_peserta').select2().trigger('change');
+            
+        })
+
+        function getHasil() {
+            if ($('#opt_peserta').val()) {  
+                $('#hasiltest').html('Loading data . . .')
+                $('#head-hasil').html('')                   
+                $('#body-hasil').attr('style', '')           
+                $.ajax({
+                    type: "GET",
+                    dataType: "json",
+                    url: "{{ url('/admin/datatestgroup/showHasil') }}/"+ $('#opt_peserta').val() + "?jnstest="+ $('#jenis_test').val(),
+                    data: {
+                    },
+                    success: function(response) {
+                        $('#body-hasil').attr('style', 'height: 80vh; overflow-y: auto;')  
+                        $('#hasiltest').html(response.body)
+                        $('#head-hasil').html(response.head)
+                    },
+                    error: function(response) {
+                        var errors = response.responseJSON;
+                        console.log(errors.message);
+                        toastr.error(errors.message);
+                    }
+                });
+            }else{                
+                $('#body-hasil').attr('style', '')       
+            }
+        }
+
+        function EditResume(id, jenis, detid, urut) {
+
+            $('#frm-resume')[0].reset();
+
+            $.ajax({
+                type: "POST",
+                dataType: "json",
+                data: {
+                    id: id,
+                    detid: detid,
+                    jenis: jenis,
+                    urut: urut,
+                },
+                url: "{{ route('admin.getresume') }}",
+                success: function(response) {
+                    $('#modal-lg').modal('show');
+                    $('#resume_title').html(response.title);
+                    $('#resume_text_label').html(jenis);
+                    $('#resume_id').val(response.id);
+                    $('#resume_detid').val(response.detid);
+                    $('#resume_type').val(jenis);
+                    $('#resume_txt').val(response.resume);
+                },
+                error: function(response) {
+                    toastr.error('Terjadi kesalahan.');
+                }
+            });
+        }
+
+        function SaveResume() {
+            var resume_id = $('#resume_id').val();
+            var resume_detid = $('#resume_detid').val();
+            var resume_type = $('#resume_type').val();
+            var resume_txt = $('#resume_txt').val();
+
+            $.ajax({
+                type: "POST",
+                dataType: "json",
+                data: {
+                    resume_id: resume_id,
+                    resume_detid: resume_detid,
+                    resume_type: resume_type,
+                    resume_txt: resume_txt,
+                },
+                url: "{{ route('admin.saveresume') }}",
+                success: function(response) {
+                    if (response.status == 'success') {
+                        if (resume_type == 'Resume') {
+                            $('#resume_det_' + response.id).html(response.resume);
+                            $('#resume_tbl_' + response.id).html(response.resume);
+                        } else {
+                            $('#lbl_score_ttl_atas_' + response.id).html(response.ttl_score);
+                            $('#lbl_score_ttl_bawah_' + response.id).html(response.ttl_score);
+                            $('#' + response.id + '_lbl_score_row_' + response.detid).html(response.score);
+                        }
+                        getHasil()
+                        toastr.success(response.message);
+                        $('#modal-lg').modal('hide');
+                    } else {
+                        toastr.error(response.message);
+                    }
+                },
+                error: function(response) {
+                    toastr.error('Terjadi kesalahan.');
+                }
+            });
+        }
+
+        function show_pdf() {
+            if ($('#opt_peserta').val()) {
+                
+                $('#frame_pdf').attr('src', '{{url("/admin/datatest/cetakpdf")}}' + '/' + $('#opt_peserta').val())
+                $('#modal-pdf').modal('show');
+            }
+        }
         
         function detailPesertaTest(id) {
             $('.footer-formPeserta').html('<button type="button" class="btn btn-success" id="updatePeserta"> <i class="fa fa-save"></i> Update </button>')
@@ -649,11 +917,12 @@
                 url: "{{ route('getDetailPesertaTest') }}",
                 success: function(response) {
                     user = response.user
+                    $('#plant').prop('disabled', true);
+                    $('#plant').html('<option value="'+ user.plant +'">'+ user.plant +' - '+ user.name_plant +'</option>');
+                    $('#nama_peserta').prop('disabled', true);
+                    $('#nama_peserta').html('<option value="'+ user.no_ktp +'">'+ user.idkaryawan +' - '+ user.name +'</option>');
                     $('.text-input-peserta').text('Edit Peserta')
                     $('#modal-tambahPeserta').modal('show');
-                    $('#nama_peserta').val(user.no_ktp);
-                    $('#nama_peserta').select2().trigger('change');
-                    $('#nama_peserta').prop('disabled', true);
                     $('#lvl_jabatan').val(user.lvl_kode);
                     $('#lvl_jabatan').select2().trigger('change');
                     $('#no_ktp').val(user.no_ktp)
@@ -838,5 +1107,9 @@
                 ReloadTest('id', '{{ $oldgroup }}');
             }
         });
+
+        setInterval(function () {
+            $('#listPeserta').DataTable().columns.adjust();
+        }, 500);
     </script>
 @endpush

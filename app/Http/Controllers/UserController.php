@@ -8,7 +8,7 @@ use App\Models\User_access;
 use App\Models\User_access_plant;
 use App\Models\Menu;
 use App\Models\Plant;
-
+use App\Models\MtCategories;
 
 use Exception;
 use Illuminate\Http\Request;
@@ -26,8 +26,7 @@ class UserController extends Controller
         $access_user = UserHelper::checkMenuAccess(Route::current()->uri());
 
         if (request()->ajax()) {
-            $datas = User::orderBy('name')->where('is_admin', true)->get();
-
+            $datas = User::orderBy('name')->where('is_admin', true)->get();            
             return DataTables::of($datas)
                 ->addIndexColumn()
                 ->addColumn('plant_access', function ($row) {
@@ -98,11 +97,13 @@ class UserController extends Controller
         $data['arr_plants'] = Plant::orderBy('plant_code')->get();
         $data['arr_menus'] = Menu::all();
         $data['data_menu'] = [];
+        $data['question_access'] = MtCategories::orderBy('id')->get();
         return view('admin.users.form', $data);
     }
 
     public function store(Request $request)
     {
+        
         $request->validate(
             [
                 'username' => 'required|unique:users',
@@ -136,12 +137,12 @@ class UserController extends Controller
         }
 
         $fplants = array();
-        foreach ($request->plant as $pl => $plnama) {
+        foreach ($request->plant as $plkode) {
             array_push(
                 $fplants,
                 array(
                     'username' => $request->username,
-                    'plant' => $pl,
+                    'plant' => $plkode,
                 )
             );
         }
@@ -158,6 +159,8 @@ class UserController extends Controller
                 'reset_password_date' => now(),
                 'remember_token' => Str::random(10),
                 'is_admin' => 1,
+                'mentor' => $request->mentor,
+                'question_access' => (!empty($request->questions_access) ? implode(',', $request->questions_access) : '')
             ]);
 
             User_access_plant::where('username', $request->username)->delete();
@@ -202,6 +205,7 @@ class UserController extends Controller
                                 </button>';
         $data['arr_plants'] = Plant::orderBy('plant_code')->get();
         $data['arr_menus'] = Menu::all();
+        $data['question_access'] = MtCategories::orderBy('id')->get();
         return view('admin.users.form', $data);
     }
 
@@ -321,6 +325,7 @@ class UserController extends Controller
         $data['button_aksi'] = '';
         $data['arr_plants'] = Plant::orderBy('plant_code')->get();
         $data['arr_menus'] = Menu::all();
+        $data['question_access'] = MtCategories::orderBy('id')->get();
         return view('admin.users.form', $data);
     }
 

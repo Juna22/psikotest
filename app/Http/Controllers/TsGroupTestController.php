@@ -201,15 +201,16 @@ class TsGroupTestController extends Controller
 
         $request->validate(
             [
-                'gth_seq' => 'required|integer',
+                // 'kat_seq' => 'required|integer',
                 'chk' => 'required',
             ],
             [
-                'gth_seq.required' => 'Ordering is Required',
-                'gth_seq.integer' => 'Ordering must be a number',
+                // 'kat_seq.required' => 'Ordering is Required',
+                // 'kat_seq.integer' => 'Ordering must be a number',
                 'chk.required' => 'Jenis Test is Required',
             ]
         );
+
 
         $errormsg = '';
         $fdetail = array();
@@ -244,11 +245,11 @@ class TsGroupTestController extends Controller
         } else {
 
             try {
-                $grouptest->update([
-                    'gth_kode' => $request->gth_kode,
-                    'gth_nama' => strtoupper($request->gth_nama),
-                    'gth_seq' => $request->gth_seq
-                ]);
+                // $grouptest->update([
+                //     'gth_kode' => $request->gth_kode,
+                //     'gth_nama' => strtoupper($request->gth_nama),
+                //     'gth_seq' => $request->kat_seq
+                // ]);
 
                 Ts_grouptest_detail::where('gtd_kode', $request->gth_kode)->delete();
 

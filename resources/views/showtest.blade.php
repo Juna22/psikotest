@@ -2,7 +2,7 @@
     
     date_default_timezone_set('Asia/Jakarta');
     
-    if (session()->has('ses_timer_ist_9')) {
+    if (session()->has('ses_timer_ist_9') == true) {
         if (strtotime(date('Y-m-d H:i:s')) < strtotime(session()->get('ses_timer_ist_9'))) {
             $ses_timer_ist_9 = session()->get('ses_timer_ist_9');
             $ses_ingat_soal = session()->get('ses_ingat_soal');
@@ -115,6 +115,7 @@
                         url: "{{ route('starttest') }}",
                         success: function(response) {
                             if (response.status == 'success') {
+				//console.log(response.ses_timer);
                                 $('#li_ses_timer').show();
                                 set_timer(response.ses_timer);
                                 $('#ts_body').html(response.ts_body);

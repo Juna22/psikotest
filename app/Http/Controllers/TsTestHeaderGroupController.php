@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ListIndividuExport;
 use App\Helpers\UserHelper;
+use App\Models\Plant;
 use App\Models\User;
 use App\Models\Ts_grouptest_header;
 use App\Models\Ts_grouptest_detail;
@@ -19,6 +21,8 @@ use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PDF;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class TsTestHeaderGroupController extends Controller
 {
@@ -399,6 +403,7 @@ class TsTestHeaderGroupController extends Controller
         $data['arr_jabs'] = Ts_leveljab::orderBy('lvl_seq')->get();
 
         $pestest = Ts_test_header::orderBy('id')->where('kode_batch', $data['data']->kode_batch)->get();
+        $data['access_user'] = UserHelper::checkMenuAccess(str_replace("/{datatestgroup}","",Route::current()->uri()));
 
 
         $kode_batch = $data['data']->kode_batch;
@@ -423,7 +428,8 @@ class TsTestHeaderGroupController extends Controller
 
         $dettest = Ts_grouptest_detail::join('ts_kategori_tests', 'gtd_kat', '=', 'ts_kategori_tests.id')->where('ts_grouptest_details.gtd_kode', $data['data']->group_kode)->orderBy('gtd_seq')->get(['ts_grouptest_details.*', 'ts_kategori_tests.kat_nama']);
 
-
+        $data['dettest'] = $dettest;
+        $data['detail_test'] = Ts_test_detail::orderBy('seq')->where('id_header', $id)->get();
         if ($dettest) {
             $no = 0;
             foreach ($dettest as $dt) {
@@ -467,7 +473,7 @@ class TsTestHeaderGroupController extends Controller
         $data['urlData'] = URL::to('/admin/datatestgroup') . '/' . encrypt($id);
         if (request()->ajax()) {
             if ($pestest) {
-                $access_user = UserHelper::checkMenuAccess(Route::current()->uri());
+                $no = 1;
                 foreach ($pestest as $ps) {
                     $hasil_show = URL::to('/admin/datatestgroup/showHasil') . '/' . encrypt($ps->id). '?id_head='. encrypt($id);
     
@@ -490,9 +496,9 @@ class TsTestHeaderGroupController extends Controller
                                     <ul class="dropdown-menu" role="menu" style="min-width:60px">
                                         <li>
                                             <div class="row">
-                                                <div class="btn-group-vertical">
-                                                    <a href="'.$hasil_show.'" class="btn btn-default btn-sm" target="_blank">View</a>
-                                                    <a href="javascript:void(0)" onclick="detailPesertaTest(\'' . encrypt($ps->id) . '\')" class="btn btn-default btn-sm edit-peserta">Edit</a>';
+                                                <div class="btn-group-vertical">';
+                        // $action .=                 '<a href="'.$hasil_show.'" class="btn btn-default btn-sm" target="_blank">View</a>';
+                        $action .=                 '<a href="javascript:void(0)" onclick="detailPesertaTest(\'' . encrypt($ps->id) . '\')" class="btn btn-default btn-sm edit-peserta">Edit</a>';
                         $action .= '				<button class="btn btn-default btn-sm deletePeserta" id="'.encrypt($ps->id).'" name="'.$ps->user->name.'" type="button" >Delete</button>                
                                                 </div>
                                             </div>
@@ -501,6 +507,8 @@ class TsTestHeaderGroupController extends Controller
                                 </div>';
     
                     $outusers[]= [
+                        'no' => $no++,
+                        'id_head' => encrypt($ps->id),
                         'mulai' => substr($ps->tgl_mulai,0,-3),
                         'selesai' => substr($ps->tgl_selesai,0,-3),
                         'plant' => $ps->user->plant,
@@ -517,6 +525,7 @@ class TsTestHeaderGroupController extends Controller
             return response()->json($outusers);
         }
 
+        $data['plant'] = Plant::orderBy('plant_code')->get();
         $data['listPesertaAvaliable'] = User::orderBy('name')->whereRaw("id_karyawan != ''")->get();
         $data['head_title'] = 'Data Test ( Group ) - Form Show';
         $data['action'] = url('admin/datatestgroup/' . encrypt($id));
@@ -541,69 +550,76 @@ class TsTestHeaderGroupController extends Controller
     }
 
     public function getDetailPeserta(){
-        $user = User::orderBy('id')->where('no_ktp', $_POST['no_ktp'])->first();
-        echo json_encode($user);
+        if (request()->ajax()) {
+            $user = User::orderBy('id')->where('no_ktp', $_POST['no_ktp'])->first();
+            echo json_encode($user);
+        }
     }
     public function getDetailPesertaTest(){
-        $access_user = UserHelper::checkMenuAccess('admin/datatestgroup');
-        
-        $id = decrypt($_POST['id']);
+        if (request()->ajax()) {
+            $access_user = UserHelper::checkMenuAccess('admin/datatestgroup');
+            
+            $id = decrypt($_POST['id']);
 
-        $out = '<br>';
+            $out = '<br>';
 
-        $out .= '<table class="table table-hover table-bordered table-sm">
-                    <tr>
-                        <th class="text-center" width="50px">#</th>
-                        <th>Jenis test</th>
-                        <th class="text-right" width="100px">Durasi (m)</th>
-                        <th class="text-center" width="160px">Mulai</th>
-                        <th class="text-center" width="160px">Selesai</th>
-                        <th class="text-center" width="100px">Reset</th>
-                    </tr>';
+            $out .= '<table class="table table-hover table-bordered table-sm">
+                        <tr>
+                            <th class="text-center" width="50px">#</th>
+                            <th>Jenis test</th>
+                            <th class="text-right" width="100px">Durasi (m)</th>
+                            <th class="text-center" width="160px">Mulai</th>
+                            <th class="text-center" width="160px">Selesai</th>
+                            <th class="text-center" width="100px">Reset</th>
+                        </tr>';
 
 
-        $dettest = Ts_test_detail::orderBy('seq')->where('id_header', $id)->get();
-        if ($dettest) {
-            $no = 0;
-            foreach ($dettest as $dt) {
-                $out .= '<tr nobr="true">';
-                $out .= '<td class="text-center">' . ++$no . '</td>';
-                $out .= '<td class="text-left">' . $dt->soal_info->kat_nama . '</td>';
-                $out .= '<td class="text-right">' . $dt->waktu . '</td>';
-                $out .= '<td class="text-center">' . $dt->start_at . '</td>';
-                $out .= '<td class="text-center">' . $dt->finish_at . '</td>';
-                $out .= '<td class="text-center">';
+            $dettest = Ts_test_detail::orderBy('seq')->where('id_header', $id)->get();
+            if ($dettest) {
+                $no = 0;
+                foreach ($dettest as $dt) {
+                    $out .= '<tr nobr="true">';
+                    $out .= '<td class="text-center">' . ++$no . '</td>';
+                    $out .= '<td class="text-left">' . $dt->soal_info->kat_nama . '</td>';
+                    $out .= '<td class="text-right">' . $dt->waktu . '</td>';
+                    $out .= '<td class="text-center">' . $dt->start_at . '</td>';
+                    $out .= '<td class="text-center">' . $dt->finish_at . '</td>';
+                    $out .= '<td class="text-center">';
 
-                if ($access_user->edit == 't') {
-                    $out .= '<a class="btn btn-outline-danger btn-xs" type="button" href="javascript:void(0)" onClick="ResetTest(\'' . encrypt($dt->id) . '\', \'' . encrypt($id) . '\')"><i class="fas fa-edit"></i> Reset
-                         </a>';
+                    if ($access_user->edit == 't') {
+                        $out .= '<a class="btn btn-outline-danger btn-xs" type="button" href="javascript:void(0)" onClick="ResetTest(\'' . encrypt($dt->id) . '\', \'' . encrypt($id) . '\')"><i class="fas fa-edit"></i> Reset
+                            </a>';
+                    }
+                    $out .= '</td>';
+                    $out .= '</tr>';
                 }
-                $out .= '</td>';
-                $out .= '</tr>';
             }
+
+            $out .= '</table>';
+
+            $user = DB::select("select a.no_ktp, 
+                                        a.name, 
+                                        a.plant, 
+                                        a.id_karyawan, 
+                                        b.tgl_mulai, 
+                                        b.tgl_selesai, 
+                                        b.group_kode,
+                                        b.keterangan, 
+                                        b.lvl_kode,
+                                        c.plant as name_plant
+                                from users a
+                                join ts_test_headers b 
+                                on a.no_ktp = b.no_ktp
+                                join plants c 
+                                on a.plant = c.plant_code where b.id = '$id'");
+            // $user = User::join('ts_test_headers b', 'user.no_ktp = b.no_ktp')->where('b.id',$_POST['id'])->first(['user.*','b.tgl_mulai, b.tgl_selesai, b.group_kode,b.keterangan, b.lvl_kode']);
+            $dt = [
+                'user' => $user[0],
+                'body' => $out,
+                'id_head' => $_POST['id']
+            ];
+            return response()->json($dt);
         }
-
-        $out .= '</table>';
-
-        $user = DB::select("select a.no_ktp, 
-                                    a.name, 
-                                    a.plant, 
-                                    a.id_karyawan, 
-                                    b.tgl_mulai, 
-                                    b.tgl_selesai, 
-                                    b.group_kode,
-                                    b.keterangan, 
-                                    b.lvl_kode
-                            from users a
-                            join ts_test_headers b 
-                            on a.no_ktp = b.no_ktp where b.id = '$id'");
-        // $user = User::join('ts_test_headers b', 'user.no_ktp = b.no_ktp')->where('b.id',$_POST['id'])->first(['user.*','b.tgl_mulai, b.tgl_selesai, b.group_kode,b.keterangan, b.lvl_kode']);
-        $dt = [
-            'user' => $user[0],
-            'body' => $out,
-            'id_head' => $_POST['id']
-        ];
-        echo json_encode($dt);
     }
 
     public function savePeserta(Request $request){
@@ -1277,13 +1293,12 @@ class TsTestHeaderGroupController extends Controller
         $data['data']['tgl_selesai'] = date('Y-m-d H:i', strtotime($data['data']->tgl_selesai));
 
 
-        $data['head_title'] = 'Data Test ( individu ) - Form Show';
+        $data['head_title'] = 'Data Test ( Group ) - Form Show';
         $data['action'] = '#';
         $data['method'] = '';
         $data['fl_readonly'] = 'readonly';
         $data['button_aksi'] = '';
-        $data['btn_kembali'] = URL::to('/admin/datatestgroup') . '/' . $_GET['id_head'];
-
+        $data['btn_kembali'] = URL::to('/admin/datatestgroup') . '/' . encrypt($id);
 
 
         if (empty($data['data']['kode_batch'])) {
@@ -1297,6 +1312,233 @@ class TsTestHeaderGroupController extends Controller
         $access_user = UserHelper::checkMenuAccess('admin/datatestgroup');
 
         $data['detail_test'] = $dettest;
+
+        if (request()->ajax()) {
+            $out = '';
+            $out2 = '';
+            if ($dettest) {
+                $no = 0;
+                foreach ($dettest as $dt) {
+
+                    $tablejawab = $dt->soal_info->kat_tabel_jawab;
+
+                    $diff = strtotime($dt->finish_at) - strtotime($dt->start_at);
+                    $menit = floor($diff / 60);
+                    $detik = $diff % 60;
+                    if ($dt->kode_soal == $_GET['jnstest']) {
+                        $out .= '<div class="row">
+                                    <div class="col-md-12 col-sm-12 col-xs-12">
+                                        <div class="card card-warning card-outline">
+                                            <div class="card-header">
+                                                <h3 class="card-title">
+                                                    ' . ++$no . '. ' . $dt->soal_info->kat_nama . '
+                                                </h3>
+                                                <div class="card-tools">
+                                                    <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                                                        <i class="fas fa-minus"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div class="col-md-3">
+                                                        <table class="table table-bordered table-hover table-sm">
+                                                            <tr nobr="true">
+                                                                <td width="100px"><b>Durasi</b></td>
+                                                                <td class="text-center" width="10px"><b>:</b></td>
+                                                                <td class="text-right">' . $dt->waktu . ' Menit</td>
+                                                            </tr>
+                                                            <tr nobr="true">
+                                                                <td><b>Mulai</b></td>
+                                                                <td class="text-center"><b>:</b></td>
+                                                                <td class="text-right">' . $dt->start_at . '</td>
+                                                            </tr>
+                                                            <tr nobr="true">
+                                                                <td><b>Selesai</b></td>
+                                                                <td class="text-center"><b>:</b></td>
+                                                                <td class="text-right">' . $dt->finish_at . '</td>
+                                                            </tr>
+                                                            <tr nobr="true">
+                                                                <td><b>Waktu</b></td>
+                                                                <td class="text-center"><b>:</b></td>
+                                                                <td class="text-right">' . $menit . ' Menit ' . $detik . ' Detik </td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                    <div class="col-md-9">
+                                                        <table class="table table-bordered table-hover table-sm">
+                                                            <tr nobr="true">
+                                                                <td><b>Resume :</b></td>
+                                                                <td class="text-center" style="width:75px;">';
+                        if ($access_user->edit == 't') {
+                            $out .= '<a class="btn btn-success btn-sm" type="button" href="javascript:void(0)" onClick="EditResume(\'' . $dt->id . '\',\'Resume\',\'\',\'\')">
+                                                                        <i class="fas fa-edit"></i> Edit
+                                                                    </a>';
+                        }
+                        $out .= '</td>
+                                                            </tr>
+                                                            <tr nobr="true">
+                                                                <td colspan="2" style="height:104px;"><span id="resume_det_' . $dt->id . '">' . $dt->resume . '</span></td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        ' . $this->tableresult($dt->id, $dt->soal_info->kat_tabel_jawab) . '
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>';
+                    }
+                    if ($_GET['jnstest'] == '0'){
+                        $out .= '<div class="row">
+                                    <div class="col-md-12 col-sm-12 col-xs-12">
+                                        <div class="card card-warning card-outline">
+                                            <div class="card-header">
+                                                <h3 class="card-title">
+                                                    ' . ++$no . '. ' . $dt->soal_info->kat_nama . '
+                                                </h3>
+                                                <div class="card-tools">
+                                                    <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                                                        <i class="fas fa-minus"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div class="col-md-3">
+                                                        <table class="table table-bordered table-hover table-sm">
+                                                            <tr nobr="true">
+                                                                <td width="100px"><b>Durasi</b></td>
+                                                                <td class="text-center" width="10px"><b>:</b></td>
+                                                                <td class="text-right">' . $dt->waktu . ' Menit</td>
+                                                            </tr>
+                                                            <tr nobr="true">
+                                                                <td><b>Mulai</b></td>
+                                                                <td class="text-center"><b>:</b></td>
+                                                                <td class="text-right">' . $dt->start_at . '</td>
+                                                            </tr>
+                                                            <tr nobr="true">
+                                                                <td><b>Selesai</b></td>
+                                                                <td class="text-center"><b>:</b></td>
+                                                                <td class="text-right">' . $dt->finish_at . '</td>
+                                                            </tr>
+                                                            <tr nobr="true">
+                                                                <td><b>Waktu</b></td>
+                                                                <td class="text-center"><b>:</b></td>
+                                                                <td class="text-right">' . $menit . ' Menit ' . $detik . ' Detik </td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                    <div class="col-md-9">
+                                                        <table class="table table-bordered table-hover table-sm">
+                                                            <tr nobr="true">
+                                                                <td><b>Resume :</b></td>
+                                                                <td class="text-center" style="width:75px;">';
+                        if ($access_user->edit == 't') {
+                            $out .= '<a class="btn btn-success btn-sm" type="button" href="javascript:void(0)" onClick="EditResume(\'' . $dt->id . '\',\'Resume\',\'\',\'\')">
+                                                                        <i class="fas fa-edit"></i> Edit
+                                                                    </a>';
+                        }
+                        $out .= '</td>
+                                                            </tr>
+                                                            <tr nobr="true">
+                                                                <td colspan="2" style="height:104px;"><span id="resume_det_' . $dt->id . '">' . $dt->resume . '</span></td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        ' . $this->tableresult($dt->id, $dt->soal_info->kat_tabel_jawab) . '
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>';
+                    }
+                }    
+                
+                
+                $out2 .= '<table class="table table-sm table-bordered table-hover" style="width: 100%">
+                            <tr class="bg-danger">
+                                <td class="text-center" style="width:50px"><b>#</b></td>
+                                <td style="width: 180px"><b>Nama Test</b></td>
+                                <td class="text-center" style="width:100px"><b>Durasi</b></td>
+                                <td class="text-center" style="width:100px"><b>Selesai</b></td>
+                                <td class="text-center" style="width:120px"><b>Jawaban Benar</b></td>
+                                <td class="text-right" style="width:120px"><b>Score</b></td>
+                                <td><b>Resume</b></td>
+                            </tr>';
+
+                    $no2 = 0;
+                    
+                foreach ($dettest as $det) {
+                    $benarsalah = '-';
+                    $score = '-';
+                
+                    if ($det->soal_info->kat_scoring_type == 'MSDT') {
+                        $gethelp = UserHelper::ScoreMSDT($det->soal_info->kat_tabel_jawab, $det->id);
+                        $score = $gethelp['score'];
+                    } elseif ($det->soal_info->kat_scoring_type == 'BENARSALAH') {
+                        $gethelp = UserHelper::ScoreBenarSalah($det->soal_info->kat_tabel_jawab, $det->id, 1);
+                        $benarsalah = $gethelp['benarsalah'];
+                        $score = $gethelp['score'];
+                    } elseif ($det->soal_info->kat_scoring_type == 'BENARSALAH2') {
+                        $gethelp = UserHelper::ScoreBenarSalah($det->soal_info->kat_tabel_jawab, $det->id, 2);
+                        $benarsalah = $gethelp['benarsalah'];
+                        $score = $gethelp['score'];
+                    } elseif ($det->soal_info->kat_scoring_type == 'SUMSCORE') {
+                        $gethelp = UserHelper::ScoreSummary($det->soal_info->kat_tabel_jawab, $det->id);
+                        $score = $gethelp['score'];
+                    }
+                
+                    $selesai = UserHelper::checkDurasi($det->start_at, $det->finish_at);
+                
+                    $out2 .= '<tr>
+                                <td class="text-center">' . ++$no2 . '</td>
+                                <td>' . $det->soal_info->kat_nama . '</td>
+                                <td class="text-center">' . $det->waktu . 'm</td>
+                                <td class="text-center">
+                                    <span id="durasi_tbl_' .
+                                        $det->id .
+                                        '">' .
+                                        $selesai .
+                                    '</span>
+                                </td>                
+                                <td class="text-center">' . $benarsalah . '</td>
+                                <td class="text-right">' . $score . '</td>
+                                <td>
+                                            <span id="resume_tbl_' .
+                                    $det->id .
+                                    '">' .
+                                    $det->resume .
+                                    '</span>
+                                        </td>';
+                            
+                                // <td class="text-center">';
+                    // if ($access_user->edit == 't') {
+                    //     $out2 .= '<a class="btn btn-outline-danger btn-xs" type="button" href="javascript:void(0)" onClick="ResetTest(\'' .
+                    //         encrypt($det->id) .
+                    //         '\')"><i class="fas fa-edit"></i> Reset
+                    //             </a>';
+                    // }
+                    // $out2 .= '</td>';
+                
+                    $out2 .= '</tr>';
+                }
+                $out2 .= '</table>';
+            }
+            $response = [
+                'head' => $out2,
+                'body' => $out,
+            ];
+            return response()->json($response);
+        }
 
         $out = '';
         if ($dettest) {
@@ -1453,6 +1695,11 @@ class TsTestHeaderGroupController extends Controller
                 ]);
             }
         }
+    }
+
+    function listUserByPlant($plant) {
+        $user = User::orderBy('id')->where('plant', $plant)->get();
+        return response()->json($user);
     }
 
     function check_test_start($id)

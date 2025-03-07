@@ -280,7 +280,7 @@ class UserHelper
 
 
             $count_A = !empty($data['arr_result_horizontal_byopsi'][$baris]['A']) ? $data['arr_result_horizontal_byopsi'][$baris]['A'] : 0;
-            $count_B = !empty($data['arr_result_horizontal_byopsi'][$baris]['B']) ? $data['arr_result_horizontal_byopsi'][$baris]['B'] : 0;
+            $count_B = !empty($data['arr_result_vertical_byopsi'][$baris]['B']) ? $data['arr_result_vertical_byopsi'][$baris]['B'] : 0;
             $count_AB = $count_A + $count_B;
 
             $norma = DB::table('ts_soal13s_normas')
@@ -344,6 +344,22 @@ class UserHelper
         $arr = array('L' => 'LAKI - LAKI', 'P' => 'PEREMPUAN');
         return $val == '' ? $arr : $arr[$val];
 
+    }
+
+    static public function get_gender_employee($val = '')
+    {
+        $arr = array('M' => 'LAKI - LAKI', 'F' => 'PEREMPUAN');
+        return $val == '' ? $arr : $arr[$val];
+    }
+
+    static function date_ft($tanggal)
+    {
+        if ($tanggal != '') {
+            list($day, $month, $year) = explode("/", $tanggal);
+            return $year . "-" . $month . "-" . $day;
+        } else {
+            return "0000-00-00";
+        }
     }
 
 
@@ -410,6 +426,15 @@ class UserHelper
 
     }
 
-
+    static public function nom2Dec($number)
+    {
+        if (empty($number)) {
+            $number = 0;
+        } else {
+            $number = str_replace(".", "", $number);
+            $number = str_replace(",", ".", $number);
+        }
+        return $number;
+    }
 
 }

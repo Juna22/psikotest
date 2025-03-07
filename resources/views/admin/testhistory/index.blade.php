@@ -70,6 +70,12 @@
 
                         <div class="card-tools">
                             <div class="btn-group">
+                                <a class="btn btn-danger btn-sm btn-show-pdf" type="button" href="javascript:void(0)" onclick="show_pdf()">
+                                    <i class="fas fa-file-pdf"></i> 
+                                    Export
+                                </a>
+                            </div>
+                            <div class="btn-group">
                                 <button type="button" class="btn btn-default btn-xs ml-1" data-card-widget="collapse">
                                     <i class="fas fa-minus"></i>
                                 </button>
@@ -125,6 +131,15 @@
             </div>
         </div>
     </div>
+    
+    <div class="modal fade" id="modal-pdf">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <iframe id="frame_pdf" src="" style="height:700px;width:100%;border:none;"
+                    title="Export Pdf"></iframe>
+            </div>
+        </div>
+    </div>
 @endsection
 @push('js')
     <script type="text/javascript">
@@ -135,6 +150,13 @@
         });
 
 
+        function show_pdf() {
+            if ($('#no_ktp').val()) {
+                
+                $('#frame_pdf').attr('src', '{{url("/admin/testhistory/exportPdf")}}' + '/' + $('#no_ktp').val())
+                $('#modal-pdf').modal('show');
+            }
+        }
         function show_peserta() {
             $('#modal-form').modal('show');
             $('#txtcari').val('');

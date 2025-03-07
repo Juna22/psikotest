@@ -151,11 +151,13 @@
                                 </div>
                             </div>
                         </div>
-
                         <div class="row">
                             <div class="col-md-12 mb-2">
                                 <a class="btn btn-danger btn-sm" type="button" href="javascript:void(0)"
                                     onClick="show_pdf()"><i class="fas fa-file-pdf"></i> Download Hasil
+                                </a>
+                                <a class="btn btn-success btn-sm" type="button" href="{{url('/admin/datatest/exportExcel/'.$data->id)}}"
+                                    target="_blank"><i class="fas fa-file-excel"></i> Download Hasil
                                 </a>
                             </div>
                         </div>
