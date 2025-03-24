@@ -2,7 +2,7 @@
 @include('layouts.action-ajax')
 @section('content')
 
-@if((Auth::user()->application_form == 't') && ((empty($employee)) || (count($employee_educations) == 0) || (count($employee_languages) == 0) || (count($employee_relations) == 0) || (count($employee_emergency_calls) == 0) || (count($employee_questions) == 0)))
+@if((Auth::check()) && (Auth::user()->application_form == 't') && ((empty($employee)) || (count($employee_educations) == 0) || (count($employee_languages) == 0) || (count($employee_relations) == 0) || (count($employee_emergency_calls) == 0) || (count($employee_questions) == 0)))
 <div class="jumbotron mr-4 ml-4 bg-danger">
     <h1 class="display-4  ml-4 mr-4">Hello, {{ Auth::user()->name }}</h1>
     <p class="lead  ml-4 mr-4"><i class="fas fa-user"></i> &nbsp; {{ !empty(Auth::user()->username) ? Auth::user()->username : '-'  }}</p>
@@ -710,13 +710,13 @@
     @endif
 </div>
 @else
+
 <div class="row">
     <div class="col-md-3">
         <div class="card card-widget widget-user">
-
             <div class="widget-user-header bg-danger">
-                <h3 class="widget-user-username">{{ Auth::user()->name }}</h3>
-                <h5 class="widget-user-desc">{{ Auth::user()->username }}</h5>
+                <h3 class="widget-user-username">{{ (Auth::check()) ?  Auth::user()->name : session('user')['user']['name'] }}</h3>
+                <h5 class="widget-user-desc">{{ (Auth::check()) ? Auth::user()->username : session('user')['user']['username'] }}</h5>
             </div>
             <div class="widget-user-image">
                 <!-- <label for="upload"> -->
@@ -727,20 +727,20 @@
             <div class="card-body box-profile pt-5">
                 <ul class="list-group list-group-unbordered mb-3">
                     <li class="list-group-item">
-                        <b>No. KTP</b> <a class="float-right">{{ Auth::user()->no_ktp }}</a>
+                        <b>No. KTP</b> <a class="float-right">{{ (Auth::check()) ? Auth::user()->no_ktp : (!empty(session('user')['user']['employee']) ? session('user')['user']['employee']['nik'] : '-')}}</a>
                     </li>
 
-                    @if (!empty(Auth::user()->id_karyawan))
+                    <!-- @if (!empty(Auth::user()->id_karyawan))
                     <li class="list-group-item">
                         <b>ID Karyawan</b> <a class="float-right">{{ Auth::user()->id_karyawan }}</a>
                     </li>
-                    @endif
+                    @endif -->
 
                     <li class="list-group-item">
-                        <b>Email</b> <a class="float-right">{{ Auth::user()->email }}</a>
+                        <b>Email</b> <a class="float-right">{{ (Auth::check()) ? Auth::user()->email : session('user')['user']['email'] }}</a>
                     </li>
                     <li class="list-group-item">
-                        <b>No. Hp</b> <a class="float-right">{{ Auth::user()->phone }}</a>
+                        <b>No. Hp</b> <a class="float-right">{{ (Auth::check()) ? Auth::user()->phone : (!empty(session('user')['user']['employee']) ? session('user')['user']['employee']['phone'] : '-') }}</a>
                     </li>
                 </ul>
 
@@ -752,17 +752,19 @@
         <div class="card card-danger card-tabs">
             <div class="card-header p-0 pt-1">
                 <ul class="nav nav-tabs" id="custom-tabs-two-tab" role="tablist">
+                    @if(Auth::check() == false)
                     <li class="nav-item">
-                        <a class="nav-link {{ empty(old('tabs_id')) ? 'active' : '' }}" id="custom-tabs-one-information-tab" data-toggle="pill" href="#custom-tabs-one-information" role="tab" aria-controls="custom-tabs-one-information" aria-selected="true">Personal Info</a>
+                        <a class="nav-link {{ empty(old('tabs_id')) ? 'active' : '' }}" id="custom-tabs-one-mt-tab" data-toggle="pill" href="#custom-tabs-one-mt" role="tab" aria-controls="custom-tabs-one-mt" aria-selected="true">Management Trainee</a>
+                    </li>
+                    @else
+                    <li class="nav-item">
+                        <a class="nav-link {{ empty(old('tabs_id')) ? 'active' : '' }}" id="custom-tabs-one-information-tab" data-toggle="pill" href="#custom-tabs-one-information" role="tab" aria-controls="custom-tabs-one-information" aria-selected="false">Personal Info</a>
                     </li>
                     <li class="nav-item" onclick="reloadtable()">
                         <a class="nav-link" id="custom-tabs-one-activity-tab" data-toggle="pill" href="#custom-tabs-one-activity" role="tab" aria-controls="custom-tabs-one-activity" aria-selected="false">Psikotest</a>
                     </li>
-                    @if(Auth::user()->management_train == 't')
-                    <li class="nav-item">
-                        <a class="nav-link {{ old('tabs_id') == 'mt' ? 'active' : '' }}" id="custom-tabs-one-mt-tab" data-toggle="pill" href="#custom-tabs-one-mt" role="tab" aria-controls="custom-tabs-one-mt" aria-selected="false">Management Trainee</a>
-                    </li>
                     @endif
+
                     <li class="nav-item">
                         <a class="nav-link {{ old('tabs_id') == 'settings' ? 'active' : '' }}" id="custom-tabs-one-settings-tab" data-toggle="pill" href="#custom-tabs-one-settings" role="tab" aria-controls="custom-tabs-one-settings" aria-selected="false">Settings</a>
                     </li>
@@ -770,7 +772,27 @@
             </div>
             <div class="card-body">
                 <div class="tab-content" id="custom-tabs-one-tabContent">
-                    <div class="tab-pane fade {{ empty(old('tabs_id')) ? 'active show' : '' }}" id="custom-tabs-one-information" role="tabpanel" aria-labelledby="custom-tabs-one-information-tab">                        
+                    @if(Auth::check() == false)
+                    <div class="tab-pane fade {{ empty(old('tabs_id')) ? 'active show' : '' }}" id="custom-tabs-one-mt" role="tabpanel" aria-labelledby="custom-tabs-one-mt-tab">
+                        <div class="table-responsive">
+                            <table id="dtMt" class="table table-bordered table-hover table-sm" style="width: 100%">
+                                <thead>
+                                    <tr>
+                                        <th style="width:3%;text-align: center">#</th>
+                                        <th style="width:20%;text-align: center">Action</th>
+                                        <th style="width:20%;text-align: left">Kategori Test</th>
+                                        <th style="width:10%;text-align: center">Date Start</th>
+                                        <th style="width:10%;text-align: center">End Date</th>
+                                        <th style="width:24%;text-align: left">Pilihan Ganda</th>
+                                        <th style="width:20%;text-align: left">Esay</th>
+                                        <th style="width:3%;text-align: center">Lulus/Tidak</th>
+                                    </tr>
+                                </thead>
+                            </table>
+                        </div>
+                    </div>
+                    @else
+                    <div class="tab-pane fade {{ empty(old('tabs_id')) ? 'active show' : '' }}" id="custom-tabs-one-information" role="tabpanel" aria-labelledby="custom-tabs-one-information-tab">
                         <div class="row">
                             <div class="col-lg-10 mb-2">
                                 <p class="card-title"><strong>DATA PRIBADI /</strong> <i>PERSONAL INFORMATION</i></p>
@@ -1367,25 +1389,7 @@
                             </table>
                         </div>
                     </div>
-
-                    <div class="tab-pane fade {{ old('tabs_id') == 'mt' ? 'active show' : '' }}" id="custom-tabs-one-mt" role="tabpanel" aria-labelledby="custom-tabs-one-mt-tab">
-                        <div class="table-responsive">
-                            <table id="dtMt" class="table table-bordered table-hover table-sm" style="width: 100%">
-                                <thead>
-                                    <tr>
-                                        <th style="width:3%;text-align: center">#</th>
-                                        <th style="width:20%;text-align: center">Action</th>
-                                        <th style="width:20%;text-align: left">Kategori Test</th>
-                                        <th style="width:10%;text-align: center">Date Start</th>
-                                        <th style="width:10%;text-align: center">End Date</th>
-                                        <th style="width:24%;text-align: left">Pilihan Ganda</th>
-                                        <th style="width:20%;text-align: left">Esay</th>
-                                        <th style="width:3%;text-align: center">Lulus/Tidak</th>
-                                    </tr>
-                                </thead>
-                            </table>
-                        </div>
-                    </div>
+                    @endif
 
                     <div class="tab-pane fade {{ old('tabs_id') == 'settings' ? 'active show' : '' }}" id="custom-tabs-one-settings" role="tabpanel" aria-labelledby="custom-tabs-one-settings-tab">
 
@@ -1396,7 +1400,7 @@
                                 <input type="hidden" name="tabs_id" id="tabs_id" value="settings">
                                 <div class="form-group">
                                     <label for="username">User ID</label>
-                                    <input type="text" name="username" class="form-control form-control-sm" id="username" placeholder="Enter User ID" value="{{ Auth::user()->username }}" readonly>
+                                    <input type="text" name="username" class="form-control form-control-sm" id="username" placeholder="Enter User ID" value="{{ (Auth::check()) ? Auth::user()->username : '' }}" readonly>
                                 </div>
                                 <div class="form-group">
                                     <label for="password">Old Password</label>
@@ -1432,7 +1436,7 @@
 </div>
 @endif
 
-
+@if((Auth::check()))
 <!-- batas modal  -->
 <div id="modal_aside_left" class="modal modal-right  fade" role="dialog">
     <div class="modal-dialog modal-xl" role="document">
@@ -2105,6 +2109,7 @@
         </div>
     </div> <!-- modal-bialog .// -->
 </div> <!-- modal.// -->
+@endif
 @endsection
 
 @push('js')
@@ -2218,7 +2223,7 @@
                     data: 'status',
                     name: 'status'
                 },
-            ],           
+            ],
         });
 
         $('#dtMt tbody').on('click', 'tr.dtrg-start', function() {
@@ -2280,36 +2285,6 @@
     }
 
     function savePersonal() {
-        // let full_name = $('.full_name').val();
-        // let nik = $('.nik').val();
-        // let npwp = $('.npwp').val();
-        // let place_birth = $('.place_birth').val();
-        // let birth_date = $('.birth_date').val();
-        // let phone = $('.phone').val();
-        // let gender = $('input[name="gender"]:checked').val();
-        // let merital_status = $('input[name="merital_status"]:checked').val();
-        // let religion = $(".religion option:selected").text();
-        // let religion_id = $(".religion option:selected").val();
-        // let height = $('.height').val();
-        // let weight = $('.weight').val();
-        // let email = $('.email').val();
-        // let blood_type = $('.blood_type').val();
-
-        // let nationality = $(".nationality option:selected").text();
-        // let nationality_id = $(".nationality option:selected").val();
-        // let identity_city = $(".identity_city option:selected").text();
-        // let identity_city_id = $(".identity_city option:selected").val();
-        // let identity_province = $(".identity_province option:selected").text();
-        // let identity_province_id = $(".identity_province option:selected").val();
-        // let identity_address = $(".identity_address").val();
-        // let identity_postal_code = $(".identity_postal_code option:selected").text();
-
-        // let current_city = $(".current_city option:selected").text();
-        // let current_city_id = $(".current_city option:selected").val();
-        // let current_province = $(".current_province option:selected").text();
-        // let current_province_id = $(".current_province option:selected").val();
-        // let current_address = $(".current_address").val();
-        // let current_postal_code = $(".current_postal_code option:selected").text();
 
         $.ajax({
             type: "POST",

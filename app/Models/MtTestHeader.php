@@ -11,17 +11,17 @@ class MtTestHeader extends Model
 
     protected $table = 'mt_test_headers';
     protected $guarded = ['id'];
-    protected $with = [ 'user'];
+    // protected $with = [ 'user'];
 
     public function group_test()
     {
         return $this->belongsTo(MtCategories::class, 'group_kode', 'id');
     }
 
-    public function user()
-    {
-        return $this->belongsTo(User::class, 'no_ktp', 'no_ktp');
-    }
+    // public function user()
+    // {
+    //     return $this->belongsTo(ExternalUser::class, 'no_ktp', 'employee_code');
+    // }
 
     public function mtAnswer()
     {

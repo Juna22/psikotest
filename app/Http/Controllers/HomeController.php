@@ -45,88 +45,87 @@ class HomeController extends Controller
 
     public function personal(Request $request)
     {
-       
+
         if (!empty($request->id)) {
-                $employee = Employee::find($request->id);
-                $validatedData = $request->validate([
-                        'nik' => 'required',
-                        'full_name' => 'required',
-                        'email' => 'required',
-                        'birth_date' => 'required',
-                        'place_birth' => 'required',
-                        'gender' => 'required',
-                        'nationality_id' => 'required',
-                        'religion_id' => 'required',
-                        'province_id' => 'required',
-                        'province_id_current' => 'required',
-                        'city_id' => 'required',
-                        'city_id_current' => 'required'
-                    ]);
+            $employee = Employee::find($request->id);
+            $validatedData = $request->validate([
+                'nik' => 'required',
+                'full_name' => 'required',
+                'email' => 'required',
+                'birth_date' => 'required',
+                'place_birth' => 'required',
+                'gender' => 'required',
+                'nationality_id' => 'required',
+                'religion_id' => 'required',
+                'province_id' => 'required',
+                'province_id_current' => 'required',
+                'city_id' => 'required',
+                'city_id_current' => 'required'
+            ]);
 
-                $validatedData['temporary_address'] = $request->temporary_address;
-                $validatedData['identity_address'] = $request->identity_address;
-                $validatedData['phone'] = $request->phone;
-                $validatedData['blood_type'] = $request->blood_type;
-                $validatedData['height'] = $request->height;
-                $validatedData['weight'] = $request->weight;
-                $validatedData['birth_date'] = $request->birth_date;
-                $validatedData['merital_status'] = $request->merital_status;
-                $validatedData['created_by'] = Auth::user()->username;
-                $validatedData['user_id'] = Auth::user()->id;
-                $validatedData['email'] = $request->email;
-                $validatedData['npwp'] = $request->npwp;
+            $validatedData['temporary_address'] = $request->temporary_address;
+            $validatedData['identity_address'] = $request->identity_address;
+            $validatedData['phone'] = $request->phone;
+            $validatedData['blood_type'] = $request->blood_type;
+            $validatedData['height'] = $request->height;
+            $validatedData['weight'] = $request->weight;
+            $validatedData['birth_date'] = $request->birth_date;
+            $validatedData['merital_status'] = $request->merital_status;
+            $validatedData['created_by'] = Auth::user()->username;
+            $validatedData['user_id'] = Auth::user()->id;
+            $validatedData['email'] = $request->email;
+            $validatedData['npwp'] = $request->npwp;
 
-               $data = $employee->update($validatedData);
+            $data = $employee->update($validatedData);
+            return response()->json([
+                'status' => 200,
+                'message' => 'Data Inserted successfully',
+                'data' => $data
+            ]);
+        } else {
+            $validatedData = $request->validate([
+                'nik' => 'required|unique:employees',
+                'full_name' => 'required',
+                'email' => 'required|email|unique:employees',
+                'birth_date' => 'required',
+                'place_birth' => 'required',
+                'gender' => 'required',
+                'nationality_id' => 'required',
+                'religion_id' => 'required',
+                'province_id' => 'required',
+                'province_id_current' => 'required',
+                'city_id' => 'required',
+                'city_id_current' => 'required',
+                'identity_address' => 'required',
+                'temporary_address' => 'required',
+                'height' => 'required',
+                'weight' => 'required',
+                'merital_status' => 'required',
+                'phone' => 'required',
+            ]);
+
+            $validatedData['phone'] = $request->phone;
+            $validatedData['blood_type'] = $request->blood_type;
+            $validatedData['created_by'] = Auth::user()->username;
+            $validatedData['user_id'] = Auth::user()->id;
+            $validatedData['npwp'] = $request->npwp;
+
+            if (!empty(Employee::where('nik', $request->nik)->first())) {
+                // return redirect()->back()->with('error', 'Data Inserted Failed : User already exist');
+                return response()->json([
+                    'status' => 403,
+                    'message' => 'Data Inserted Failed : User already exist'
+                ]);
+            } else {
+
+                $data = Employee::create($validatedData);
                 return response()->json([
                     'status' => 200,
                     'message' => 'Data Inserted successfully',
                     'data' => $data
                 ]);
-        } else {
-                $validatedData = $request->validate([
-                    'nik' => 'required|unique:employees',
-                    'full_name' => 'required',
-                    'email' => 'required|email|unique:employees',
-                    'birth_date' => 'required',
-                    'place_birth' => 'required',
-                    'gender' => 'required',
-                    'nationality_id' => 'required',
-                    'religion_id' => 'required',
-                    'province_id' => 'required',
-                    'province_id_current' => 'required',
-                    'city_id' => 'required',
-                    'city_id_current' => 'required',
-                    'identity_address' => 'required',
-                    'temporary_address' => 'required',
-                    'height' => 'required',
-                    'weight' => 'required',
-                    'merital_status' => 'required',
-                    'phone' => 'required',
-                ]);
-
-                $validatedData['phone'] = $request->phone;
-                $validatedData['blood_type'] = $request->blood_type;
-                $validatedData['created_by'] = Auth::user()->username;
-                $validatedData['user_id'] = Auth::user()->id;
-                $validatedData['npwp'] = $request->npwp;
-                
-                if (!empty(Employee::where('nik', $request->nik)->first())) {
-                    // return redirect()->back()->with('error', 'Data Inserted Failed : User already exist');
-                    return response()->json([
-                        'status' => 403,
-                        'message' => 'Data Inserted Failed : User already exist'
-                    ]);
-                } else {
-
-                    $data = Employee::create($validatedData);
-                    return response()->json([
-                        'status' => 200,
-                        'message' => 'Data Inserted successfully',
-                        'data' => $data
-                    ]);
-                }
+            }
         }
-        
     }
 
 
@@ -161,14 +160,13 @@ class HomeController extends Controller
             ]);
             $validatedData['employee_code'] = $request->employee_code;
             $validatedData['location'] = $request->address;
-                $data = EmployeeEducation::create($validatedData);
-                return response()->json([
-                    'status' => 200,
-                    'message' => 'Data Inserted successfully',
-                    'data' => $data
-                ]);
+            $data = EmployeeEducation::create($validatedData);
+            return response()->json([
+                'status' => 200,
+                'message' => 'Data Inserted successfully',
+                'data' => $data
+            ]);
         }
-        
     }
 
     public function deleteEducation(Request $request)
@@ -444,7 +442,7 @@ class HomeController extends Controller
     public function question(Request $request)
     {
         $question_data = array();
-// dd($request->employee_code);
+        // dd($request->employee_code);
         if (isset($request->employee_question_forms)) {
             foreach ($request->employee_question_forms as $i => $rowQuestion) {
                 $question_data[$i]['employee_code'] = $request->employee_code;
@@ -475,9 +473,13 @@ class HomeController extends Controller
 
     public function index()
     {
-        if (Auth::user()->is_admin == 1) {
+        // dd( Auth::user());
+        if (Auth::check() == true && Auth::user()->is_admin == 't') {
             return redirect()->route('admin.home');
         }
+        // if (Auth::user()->is_admin == 't') {
+        //     return redirect()->route('admin.home');
+        // }
 
         //check test status
         if (session()->has('ses_id') === true) {
@@ -485,33 +487,51 @@ class HomeController extends Controller
         }
         //check test status end
 
-        $this->check_test_not_finish();
-
-
         $info = Ts_infoforuser::first();
 
         $data['tab_info'] = array(
             'informations' => $info->informations,
         );
 
-        $religions = Religion::orderBy('religion')->get();
-        $provinces = Province::orderBy('province')->get();
-        $cities = City::orderBy('city')->get();
-        $educations = Education::orderBy('education')->get();
-        $nationalities = Nationality::orderBy('nationality')->get();
-        $languages = Language::orderBy('language')->get();
-        $relationships = Relationship::orderBy('relationship')->get();
-        $questions = QuestionForm::orderBy('id')->get();
-        $employee = Employee::where('user_id', Auth::user()->id)->with(['religion','province','city','currentCity','nationality'])->first();
-        $employee_educations = ($employee) ? EmployeeEducation::where('employee_code', $employee->nik)->get() : array();
-        $employee_languages = ($employee) ? EmployeeLanguage::where('employee_code', $employee->nik)->get() : array();
-        $employee_relations = ($employee) ? EmployeeRelation::where('employee_code', $employee->nik)->get() : array();
-        $employee_emergency_calls = (($employee) ? EmployeeEmergencyCall::where('employee_code', $employee->nik)->get() : array());
-        $employee_experiences = ($employee) ? EmployeeExperience::where('employee_code', $employee->nik)->get() : array();
-        $employee_questions = ($employee) ? EmployeeQuestionForm::where('employee_code', $employee->nik)->get() : array();
+        $religions = array();
+        $provinces = array();
+        $cities = array();
+        $educations = array();
+        $nationalities = array();
+        $languages = array();
+        $relationships = array();
+        $questions = array();
+        $employee = array();
+        $employee_educations = array();
+        $employee_languages = array();
+        $employee_relations = array();
+        $employee_emergency_calls = array();
+        $employee_experiences = array();
+        $employee_questions = array();
+        if (Auth::check() == true && Auth::user()->is_admin == 'f') {
+            $this->check_test_not_finish();
+
+            $religions = Religion::orderBy('religion')->get();
+            $provinces = Province::orderBy('province')->get();
+            $cities = City::orderBy('city')->get();
+            $educations = Education::orderBy('education')->get();
+            $nationalities = Nationality::orderBy('nationality')->get();
+            $languages = Language::orderBy('language')->get();
+            $relationships = Relationship::orderBy('relationship')->get();
+            $questions = QuestionForm::orderBy('id')->get();
+            $employee = Employee::where('user_id', Auth::user()->id)->with(['religion', 'province', 'city', 'currentCity', 'nationality'])->first();
+            $employee_educations = ($employee) ? EmployeeEducation::where('employee_code', $employee->nik)->get() : array();
+            $employee_languages = ($employee) ? EmployeeLanguage::where('employee_code', $employee->nik)->get() : array();
+            $employee_relations = ($employee) ? EmployeeRelation::where('employee_code', $employee->nik)->get() : array();
+            $employee_emergency_calls = (($employee) ? EmployeeEmergencyCall::where('employee_code', $employee->nik)->get() : array());
+            $employee_experiences = ($employee) ? EmployeeExperience::where('employee_code', $employee->nik)->get() : array();
+            $employee_questions = ($employee) ? EmployeeQuestionForm::where('employee_code', $employee->nik)->get() : array();
+
+            // return view(compact('religions', 'provinces', 'cities', 'employee', 'nationalities', 'educations', 'relationships', 'languages', 'questions', 'employee_educations', 'employee_languages', 'employee_relations', 'employee_emergency_calls', 'employee_experiences', 'employee_questions'));
+        }
         // dd($employee_emergency_calls);
 
-        return view('dashboard' ,$data, compact('religions', 'provinces', 'cities', 'employee', 'nationalities', 'educations', 'relationships', 'languages', 'questions', 'employee_educations', 'employee_languages', 'employee_relations', 'employee_emergency_calls', 'employee_experiences', 'employee_questions'));
+        return view('dashboard', $data, compact('religions', 'provinces', 'cities', 'employee', 'nationalities', 'educations', 'relationships', 'languages', 'questions', 'employee_educations', 'employee_languages', 'employee_relations', 'employee_emergency_calls', 'employee_experiences', 'employee_questions'));
     }
 
     public function store(Request $request)
@@ -561,7 +581,7 @@ class HomeController extends Controller
                     $education_data[$i]['location'] = $rowEducation['location'];
                     $education_data[$i]['major'] = $rowEducation['major'];
                     $education_data[$i]['start_date'] = $rowEducation['start_date'];
-                    $education_data[$i]['end_date'] = $rowEducation['end_date'];   
+                    $education_data[$i]['end_date'] = $rowEducation['end_date'];
                 }
             }
 
@@ -576,7 +596,7 @@ class HomeController extends Controller
                 }
             }
 
-         
+
 
             if (isset($request->employee_experiences)) {
                 foreach ($request->employee_experiences as $i => $rowExperience) {
@@ -613,7 +633,7 @@ class HomeController extends Controller
                     $emergency_data[$i]['phone'] = $rowEmg['phone'];
                 }
             }
-           
+
             if (isset($request->employee_question_forms)) {
                 foreach ($request->employee_question_forms as $i => $rowQuestion) {
                     $question_data[$i]['employee_code'] = $request->nik;
@@ -623,7 +643,7 @@ class HomeController extends Controller
                     $question_data[$i]['answer'] = $rowQuestion['answer'];
                 }
             }
-           
+
 
             if (!empty(Employee::where('nik', $request->nik)->first())) {
                 return redirect()->back()->with('error', 'Data Inserted Failed : User already exist');
@@ -634,7 +654,7 @@ class HomeController extends Controller
                     return redirect()->back()->with('error', 'Data Employee Inserted Failed : ' . $e->getMessage());
                 }
             }
-           
+
             if (!empty($education_data)) {
                 try {
                     EmployeeEducation::insert($education_data);
@@ -677,7 +697,7 @@ class HomeController extends Controller
                     return redirect()->back()->with('error', 'Data Employee Question Form Inserted Failed : ' . $e->getMessage());
                 }
             }
-            
+
             return redirect()->route('dashboard')->with('success', 'Data Inserted Successfully');
         } catch (Exception $e) {
             return redirect()->back()->with('error', 'Data Inserted Failed : ' . $e->getMessage());
@@ -739,13 +759,13 @@ class HomeController extends Controller
                 return $row->level_jabatan->lvl_nama;
             })->addColumn('action', function ($row) {
 
-            $id = encrypt($row->id);
+                $id = encrypt($row->id);
 
-            $par_show = URL::to('/dashboard/showactivity') . '/' . $id;
+                $par_show = URL::to('/dashboard/showactivity') . '/' . $id;
 
-            $menu = "<button class='btn btn-outline-info btn-xs' type='button' onClick=window.location='$par_show'><i class='fas fa-edit'></i> Detail</button>";
-            return $menu;
-        })
+                $menu = "<button class='btn btn-outline-info btn-xs' type='button' onClick=window.location='$par_show'><i class='fas fa-edit'></i> Detail</button>";
+                return $menu;
+            })
             ->rawColumns(['action'])
             ->make(true);
     }
@@ -753,31 +773,31 @@ class HomeController extends Controller
     public function getmttest()
     {
 
-        $datas = MtTestHeader::where('no_ktp', Auth::user()->no_ktp)->orderBy('tgl_mulai', 'desc')->with(['group_test', 'mtAnswer'])->get();        
+        $datas = MtTestHeader::where('no_ktp', session('user')['user']['employee_code'])->orderBy('tgl_mulai', 'desc')->with(['group_test', 'mtAnswer'])->get();
         return DataTables::of($datas)
             ->addIndexColumn()
             ->addColumn('category', function ($row) {
                 return $row->group_test->name;
             })
-            ->addColumn('pilgan', function($row){            
+            ->addColumn('pilgan', function ($row) {
                 return !empty($row->mtAnswer) ? (($row->mtAnswer->point * $row->group_test->bobot_pilihan) / 100) : '0';
             })
-            ->addColumn('esay', function($row){            
+            ->addColumn('esay', function ($row) {
                 return !empty($row->mtAnswer) ? (($row->mtAnswer->esay_point * $row->group_test->bobot_esay) / 100) : '0';
             })
             ->addColumn('status', function ($row) {
                 $status = '';
 
-                if ((!empty($row->mtAnswer) )&&($row->mtAnswer->status == 't')) {
+                if ((!empty($row->mtAnswer)) && ($row->mtAnswer->status == 't')) {
                     $status = '<span class="badge bg-success">LULUS</span>';
-                } elseif((!empty($row->mtAnswer) )&&($row->mtAnswer->status == 'f')) {
+                } elseif ((!empty($row->mtAnswer)) && ($row->mtAnswer->status == 'f')) {
                     $status == '<span class="badge bg-danger">TIDAK LULUS</span>';
-                }else{
+                } else {
                     $status = '<span class="badge bg-secondary">Correct</span>';
                 }
-                
+
                 return $status;
-            })           
+            })
             ->addColumn('action', function ($row) {
 
                 $id = encrypt($row->id);
@@ -787,17 +807,16 @@ class HomeController extends Controller
 
                 $menu = '';
                 if (strtotime(date('Y-m-d H:i:s')) >= strtotime($row->tgl_mulai)) {
-                    if (strtotime(date('Y-m-d H:i:s')) >= strtotime($row->tgl_selesai)){
+                    if (strtotime(date('Y-m-d H:i:s')) >= strtotime($row->tgl_selesai)) {
                         if (empty($row->finish_date)) {
                             $menu = "<button class='btn btn-danger btn-xs' type='button' onClick='javascript:void(0)' style='cursor: no-drop;'><i class='fas fa-ban'></i> Expired</button>";
                         } else {
                             $menu .= "<button class='btn btn-success btn-xs' type='button' onClick='javascript:void(0)' style='cursor: no-drop;'><i class='fas fa-check'></i> Finish</button>";
                             $menu .= "<button class='btn btn-outline-primary btn-xs' type='button' onClick=window.open('$par_detail','_blank')><i class='fas fa-eye'></i> Show</button>";
                         }
-                        
-                    }elseif (empty($row->finish_date)) {
+                    } elseif (empty($row->finish_date)) {
                         $menu = "<button class='btn btn-outline-info btn-xs' type='button' onClick=window.location='$par_show'><i class='fas fa-flag'></i> Start</button>";
-                    }else{
+                    } else {
                         $menu .= "<button class='btn btn-success btn-xs' type='button' onClick='javascript:void(0)' style='cursor: no-drop;'><i class='fas fa-check'></i> Finish</button>";
                         $menu .= "<button class='btn btn-outline-primary btn-xs' type='button' onClick=window.open('$par_detail','_blank')><i class='fas fa-eye'></i> Show</button>";
                     }
@@ -805,11 +824,11 @@ class HomeController extends Controller
                 } else {
                     $menu = "<button class='btn btn-warning btn-xs' type='button' onClick='javascript:void(0)'><i class='fas fa-spin fa-spinner'></i> Waiting</button>";
                 }
-                
+
                 // $menu = ($row->finish == 'N') ?  : "-";
                 return $menu;
             })
-            ->rawColumns(['action', 'status'])            
+            ->rawColumns(['action', 'status'])
             ->make(true);
     }
 
@@ -818,7 +837,7 @@ class HomeController extends Controller
         $id = decrypt($id);
 
         $data['head_title'] = 'Penilaian Mentor';
-        $data['answers'] = MtAnswer::with(['MtHeader', 'MtCategory','mtAnswerEsay', 'MtAnswerComment'])->where('mt_test_header_id', $id)->first();        
+        $data['answers'] = MtAnswer::with(['MtHeader', 'MtCategory', 'mtAnswerEsay', 'MtAnswerComment'])->where('mt_test_header_id', $id)->first();
         return view('showdetail', $data);
     }
 
@@ -916,7 +935,6 @@ class HomeController extends Controller
                 $ts_body .= "<button class='btn btn-success btn-sm' type='button' onClick=starttest('$id') id='btn-start' style='display:none;'>
                                 <i class='fas fa-play-circle'></i> Mulai
                             </button>";
-
             }
         }
 
@@ -927,16 +945,16 @@ class HomeController extends Controller
         return view('showtest', $data);
     }
 
-    
+
 
     public function showmttest($id)
     {
-        $det = MtTestHeader::find(decrypt($id));        
+        $det = MtTestHeader::find(decrypt($id));
         $data['det_'] = $det;
         $data['user'] = Employee::where('user_id', Auth::user()->id)->first();
 
-        $check = MtTestDetail::where('id_header', $det->id)->first();  
-     
+        $check = MtTestDetail::where('id_header', $det->id)->first();
+
         $soal = MtQuestion::where('mt_category_id', $check['category_id'])->with(['mtDetails'])->get();
         $esay = MtQuestionEsay::where('mt_category_id', $check['category_id'])->get();
 
@@ -944,7 +962,7 @@ class HomeController extends Controller
         $waktu_selesai = date("M d, Y H:i:s", strtotime("+" . $check->waktu . " minutes"));
 
         if (session()->has('waktu_selesai') == false && session()->has('waktu_mulai') == false) {
-            session()->put(['waktu_selesai'=> $waktu_selesai, 'waktu_mulai'=> $waktu_mulai]);
+            session()->put(['waktu_selesai' => $waktu_selesai, 'waktu_mulai' => $waktu_mulai]);
         }
         // session()->forget('waktu_selesai');
         $data['soal'] = $soal;
@@ -952,90 +970,90 @@ class HomeController extends Controller
         $data['check'] = $check;
 
         return view('showmttest', $data);
-
     }
 
-    public function storemttest(Request $request) {
+    public function storemttest(Request $request)
+    {
         $dataEsay = array();
 
         try {
-              // jawaban
+            // jawaban
 
-        $answer = array();
-        $_key = array();
-        foreach ($request->answers as $i => $rowAnswer) {  
-   
-            $answer[] = $rowAnswer['question'] . ':' . $rowAnswer['answer'] . '=' . $rowAnswer['score']; 
-            $_question = MtQuestionDetail::where('mt_question_id', $rowAnswer['question'])->where('status', 't')->first();
+            $answer = array();
+            $_key = array();
+            foreach ($request->answers as $i => $rowAnswer) {
 
-            $_key[] = $rowAnswer['question']. ':' . $_question['id']. '=' . $rowAnswer['score'];      
-        }       
+                $answer[] = $rowAnswer['question'] . ':' . $rowAnswer['answer'] . '=' . $rowAnswer['score'];
+                $_question = MtQuestionDetail::where('mt_question_id', $rowAnswer['question'])->where('status', 't')->first();
 
-        $arr_answer = implode(',' , $answer);
-        $arr_key = implode(',' , $_key);
+                $_key[] = $rowAnswer['question'] . ':' . $_question['id'] . '=' . $rowAnswer['score'];
+            }
 
-        $cek_answer = explode(',', $arr_answer);
-        $cek_key = explode(',', $arr_key);
+            $arr_answer = implode(',', $answer);
+            $arr_key = implode(',', $_key);
 
-        $j_benar = array();
-        foreach ($cek_key as $a_key => $valKey) {
-            foreach ($cek_answer as $k_key => $valAnsw) {
-                if ($valAnsw === $valKey) {
-                   $j_benar[$k_key] = $valAnsw;
+            $cek_answer = explode(',', $arr_answer);
+            $cek_key = explode(',', $arr_key);
+
+            $j_benar = array();
+            foreach ($cek_key as $a_key => $valKey) {
+                foreach ($cek_answer as $k_key => $valAnsw) {
+                    if ($valAnsw === $valKey) {
+                        $j_benar[$k_key] = $valAnsw;
+                    }
                 }
             }
-        }
 
-        $point = array();
-        foreach ($j_benar as $idx => $valPoint) {
-            $exp = explode('=', $valPoint);
-            $point[] = $exp[1];
-        }
-
-        $validateData = [
-            'date_start' => $request->date_start,
-            'date_end' => date('Y-m-d H:i:s'),
-            'mt_test_header_id' => $request->mt_test_header_id,
-            'answer' => $arr_answer,
-            'key_answer' => $arr_key,
-            'point' => array_sum($point),
-            'mt_category_id' => $request->mt_category_id
-        ];        
-
-        $mtAnswer = MtAnswer::insertGetId($validateData);
-
-        $headers = MtTestHeader::find($request->mt_test_header_id);
-        $headers->mt_answer_id = $mtAnswer;
-        $headers->save();
-
-        if (isset($request->esays)) {
-            foreach ($request->esays as $idx => $valEsay) {
-                $dataEsay[$idx]['mt_answer_id'] = $mtAnswer;
-                $dataEsay[$idx]['mt_question_esay_id'] = $valEsay['mt_question_esay_id'];
-                $dataEsay[$idx]['max_score'] = $valEsay['max_score'];
-                $dataEsay[$idx]['mt_test_header_id'] = $request->mt_test_header_id;
-                $dataEsay[$idx]['date_start'] = $request->date_start;
-                $dataEsay[$idx]['date_finish'] = date('Y-m-d H:i:s');
-                $dataEsay[$idx]['answer'] = $valEsay['answer'];
+            $point = array();
+            foreach ($j_benar as $idx => $valPoint) {
+                $exp = explode('=', $valPoint);
+                $point[] = $exp[1];
             }
-        }
 
-        if (!empty($dataEsay)) {
-            try{
-                MtAnswerEsay::insert($dataEsay);   
-            } catch (Exception $e){
-                return redirect()->back()->with('error', 'Data Esay Inserted Failed : ' . $e->getMessage());
+            $validateData = [
+                'date_start' => $request->date_start,
+                'date_end' => date('Y-m-d H:i:s'),
+                'mt_test_header_id' => $request->mt_test_header_id,
+                'answer' => $arr_answer,
+                'key_answer' => $arr_key,
+                'point' => array_sum($point),
+                'mt_category_id' => $request->mt_category_id
+            ];
+
+            $mtAnswer = MtAnswer::insertGetId($validateData);
+
+            $headers = MtTestHeader::find($request->mt_test_header_id);
+            $headers->mt_answer_id = $mtAnswer;
+            $headers->save();
+
+            if (isset($request->esays)) {
+                foreach ($request->esays as $idx => $valEsay) {
+                    $dataEsay[$idx]['mt_answer_id'] = $mtAnswer;
+                    $dataEsay[$idx]['mt_question_esay_id'] = $valEsay['mt_question_esay_id'];
+                    $dataEsay[$idx]['max_score'] = $valEsay['max_score'];
+                    $dataEsay[$idx]['mt_test_header_id'] = $request->mt_test_header_id;
+                    $dataEsay[$idx]['date_start'] = $request->date_start;
+                    $dataEsay[$idx]['date_finish'] = date('Y-m-d H:i:s');
+                    $dataEsay[$idx]['answer'] = $valEsay['answer'];
+                }
             }
-        }
 
-        $headers = MtTestHeader::find($request->mt_test_header_id);
-        $headers->finish = 'Y';
-        $headers->finish_date = date('Y-m-d H:i:s');
-        $headers->save();
+            if (!empty($dataEsay)) {
+                try {
+                    MtAnswerEsay::insert($dataEsay);
+                } catch (Exception $e) {
+                    return redirect()->back()->with('error', 'Data Esay Inserted Failed : ' . $e->getMessage());
+                }
+            }
 
-        session()->forget('waktu_selesai');
-        session()->forget('waktu_mulai');
-        return redirect()->route('dashboard')->with('success', 'Data Succesfully');
+            $headers = MtTestHeader::find($request->mt_test_header_id);
+            $headers->finish = 'Y';
+            $headers->finish_date = date('Y-m-d H:i:s');
+            $headers->save();
+
+            session()->forget('waktu_selesai');
+            session()->forget('waktu_mulai');
+            return redirect()->route('dashboard')->with('success', 'Data Succesfully');
         } catch (Exception $e) {
             return redirect()->back()->with('error', 'Data Failed : ' . $e->getMessage());
         }
@@ -1582,8 +1600,8 @@ class HomeController extends Controller
 
     public function starttest(Request $request)
     {
-	date_default_timezone_set('Asia/Jakarta');
-	//dd(date('d-m-Y H:i:s'));
+        date_default_timezone_set('Asia/Jakarta');
+        //dd(date('d-m-Y H:i:s'));
         //check test status
         if (session()->has('ses_id')) {
             return response()->json([
@@ -1610,9 +1628,9 @@ class HomeController extends Controller
 
         session()->forget('ses_timer');
         $starttime = date('Y-m-d H:i:s', strtotime("+" . $det->waktu . " minutes", strtotime('now')));
-	$det->update(['start_at' => date('Y-m-d H:i:s')]);
-	$ses_timer = date('M d, Y H:i:s', strtotime("+2 seconds", strtotime($starttime)));
-	//dd($ses_timer);
+        $det->update(['start_at' => date('Y-m-d H:i:s')]);
+        $ses_timer = date('M d, Y H:i:s', strtotime("+2 seconds", strtotime($starttime)));
+        //dd($ses_timer);
 
 
         if ($det->soal_info->kat_tabel == 'ts_soal22s') {
@@ -1647,7 +1665,7 @@ class HomeController extends Controller
     }
 
     function listsoal($id)
-    {				
+    {
 
         $det = Ts_test_detail::find($id);
         $table = $det->soal_info->kat_tabel;

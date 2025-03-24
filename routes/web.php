@@ -28,6 +28,7 @@ use App\Http\Controllers\MtQuestion;
 use App\Http\Controllers\MtQuestionController;
 use App\Http\Controllers\MtTestHeaderController;
 use App\Http\Controllers\MonitoringMtController;
+use App\Http\Controllers\MtPesertaController;
 use App\Http\Controllers\UserController;
 use App\Models\MtTestHeader;
 use Illuminate\Support\Facades\Route;
@@ -45,12 +46,18 @@ use Illuminate\Support\Facades\Route;
 
 
 
-Route::get('/login', [LoginController::class, 'index'])->name('login')->middleware('guest');
-Route::post('/login/authenticate', [LoginController::class, 'login'])->name('authenticate');
+// Route::get('/login', [LoginController::class, 'index'])->name('login')->middleware('guest');
+// Route::post('/login/authenticate', [LoginController::class, 'login'])->name('authenticate');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
+Route::get('/login', [LoginController::class, 'index'])->name('login');
+Route::post('/login/authenticate', [LoginController::class, 'login'])->name('authenticate');
 
-Route::middleware(['auth'])->group(function () {
+// Route::middleware(['auth.guard:external'])->group(function () {
+//     Route::get('/', [HomeController::class, 'index'])->name('dashboard');
+// });
+
+Route::middleware(['auth.custome'])->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('dashboard');
     Route::post('post-employee', [EmployeeController::class, 'postEmployee']);
     Route::get('/home', [HomeController::class, 'index'])->name('home');
@@ -150,7 +157,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/admin/datatestgroup/updatePeserta', [TsTestHeaderGroupController::class, 'updatePeserta'])->name('updatePeserta')->middleware('is_admin');
     // Route::get('/admin/datatestgroup/exportExcel/{id}', [TsTestHeaderGroupController::class, 'exportExcel'])->name('exportExcel')->middleware('is_admin');
 
-
+    // route mt 
+    Route::resource('/admin/pesertamt', MtPesertaController::class)->middleware('is_admin');
+    
     Route::resource('/admin/mtsoal', MtQuestionController::class)->middleware('is_admin');
     Route::get('/admin/mtsoal/soal/{id}', [MtQuestionController::class, 'soal'])->name('soal')->middleware('is_admin');
     

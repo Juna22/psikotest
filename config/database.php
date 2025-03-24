@@ -91,6 +91,18 @@ return [
             'prefix_indexes' => true,
         ],
 
+        'external_pgsql' => [
+            'driver'   => 'pgsql',
+            'host'     => env('DB_PGSQL_HOST', '127.0.0.1'),
+            'port'     => env('DB_PGSQL_PORT', '5432'),
+            'database' => env('DB_PGSQL_DATABASE', 'db_hrms_arwana'),
+            'username' => env('DB_PGSQL_USERNAME', 'postgres'),
+            'password' => env('DB_PGSQL_PASSWORD', ''),
+            'charset'  => 'utf8',
+            'prefix'   => '',
+            'schema'   => 'public',
+        ],
+
     ],
 
     /*
@@ -123,7 +135,7 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_database_'),
+            'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_') . '_database_'),
         ],
 
         'default' => [

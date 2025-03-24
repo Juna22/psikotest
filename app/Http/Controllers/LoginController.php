@@ -4,7 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\Ts_infoforuser;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Session;
 
 class LoginController extends Controller
 {
@@ -19,22 +20,39 @@ class LoginController extends Controller
             'username' => ['required'],
             'password' => ['required']
         ]);
-
+        // Coba login ke internal terlebih dahulu
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-
-            if (Auth::user()->is_admin == 1) {
-                return redirect()->route('admin.home');
-            } else {
-                return redirect()->route('dashboard');
-            }
-        } else {
-            return redirect()->back()->with('error', 'User ID dan Password anda salah');
+            return redirect()->route('dashboard');
         }
+
+        // Jika login internal gagal, coba login ke API eksternal
+        $response = Http::post('http://192.168.50.18/HRMS-Arwana/public/api/fetch-login', [
+            'username' => $request->username,
+            'password' => $request->password,
+        ]);
+
+        if ($response->successful()) {
+            $data = $response->json();
+            $token = $data['token'];
+            $user = $data['user'];
+
+            // Simpan token & user di session
+            Session::put('user', [               
+                'user' => $user,
+                'token' => $token
+            ]);
+
+            return redirect()->route('dashboard');
+        }
+
+        // Jika keduanya gagal
+        return response()->json(['error' => 'Login gagal, periksa kembali email dan password'], 401);
     }
 
     public function logout(Request $request)
     {
+        Session::forget('user');
         Auth::logout();
 
         $request->session()->invalidate();

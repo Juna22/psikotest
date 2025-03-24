@@ -46,6 +46,10 @@ return [
             'provider' => 'users',
             'hash' => false,
         ],
+        'external' => [
+            'driver' => 'external', // 🔥 Menggunakan guard kustom
+            'provider' => 'external_users',
+        ],
     ],
 
     /*
@@ -74,6 +78,9 @@ return [
         'members' => [
             'driver' => 'eloquent',
             'model' => App\Models\Member::class,
+        ],
+        'external_users' => [
+            'driver' => 'external_user_provider', // 🔥 Provider kustom
         ],
 
         // 'users' => [

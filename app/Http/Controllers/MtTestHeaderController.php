@@ -7,6 +7,7 @@ use App\Models\MtCategories;
 use App\Models\MtTestDetail;
 use App\Models\MtTestHeader;
 use App\Models\User;
+use App\Models\ExternalUser;
 use App\Models\Ts_grouptest_header;
 use App\Models\Ts_grouptest_detail;
 use App\Models\Ts_leveljab;
@@ -28,30 +29,46 @@ class MtTestHeaderController extends Controller
 {
     public function index()
     {
-        $access_user = UserHelper::checkMenuAccess(Route::current()->uri());
+        $access_user = UserHelper::checkMenuAccess(Route::current()->uri());       
 
+        // dd($postsWithUsers);
         if (request()->ajax()) {
 
             $date_from = isset($_REQUEST['date_from']) ? $_REQUEST['date_from'] . ' 00:00:00' : date('Y-m-01 00:00:00');
             $date_to = isset($_REQUEST['date_to']) ? $_REQUEST['date_to'] . ' 23:23:59' : date('Y-m-d 23:23:59');
 
-            $datas = MtTestHeader::join('users', 'users.no_ktp', '=', 'mt_test_headers.no_ktp')->with(['group_test'])
-                ->where('mt_test_headers.tgl_mulai', '>=', $date_from)
-                ->where('mt_test_headers.tgl_mulai', '<=', $date_to)
-                ->whereNull('kode_batch')
-                // ->whereIn('users.plant', UserHelper::checkPlantAccess())
-                ->orderBy('mt_test_headers.tgl_mulai', 'desc')
-                ->orderBy('users.plant', 'asc')
-                ->get(['mt_test_headers.*']);
+            $users = DB::connection('external_pgsql')->table('users')->get();
+            $mt_test_header = DB::table('mt_test_headers')->join('mt_categories', DB::raw('CAST(mt_test_headers.group_kode AS INTEGER)'), '=', 'mt_categories.id')->where('mt_test_headers.tgl_mulai', '>=', $date_from)
+            ->where('mt_test_headers.tgl_mulai', '<=', $date_to)
+            ->whereNull('kode_batch')->get();
+            // $category = MtCategories::all();
+            
+            $datas = $mt_test_header->map(function ($post) use ($users) {
+                $user = $users->firstWhere('employee_code', $post->no_ktp);
+                $post->user_name = $user ? $user->name : 'Unknown';
+                return $post;
+            });
+
+            // $datas = DB::table('mt_test_headers')->join(DB::connection('external_pgsql')->raw('users'), 'mt_test_headers.no_ktp', '=', 'users.employee_code')->select('mt_test_headers.*', 'users.name as name')
+            //     ->where('mt_test_headers.tgl_mulai', '>=', $date_from)
+            //     ->where('mt_test_headers.tgl_mulai', '<=', $date_to)
+            //     ->whereNull('kode_batch')
+            //     // ->whereIn('users.plant', UserHelper::checkPlantAccess())
+            //     ->orderBy('mt_test_headers.tgl_mulai', 'desc')
+            //     // ->orderBy('users.plant', 'asc')
+            //     ->get();
+
+                // dd($datas);
 
             return DataTables::of($datas)
                 ->addIndexColumn()
                 ->addColumn('name', function ($row) {
-                    return $row->user->name;
+                    return $row->user_name;
                 })
                 ->addColumn('category', function ($row) {
-                    return $row->group_test->name;
+                    return $row->name;
                 })
+
                 ->addColumn('mulai', function ($row) {
                     return date('d-m-Y', strtotime($row->tgl_mulai));
                 })
@@ -101,7 +118,7 @@ class MtTestHeaderController extends Controller
 
     public function create()
     {
-        $data['head_title'] = 'MT Test ( Group ) - Form Add';
+        $data['head_title'] = 'MT Test - Form Add';
         $data['method'] = '';
         $data['fl_readonly'] = '';
         $data['action'] = url('admin/mttest');
@@ -110,7 +127,10 @@ class MtTestHeaderController extends Controller
                                 </button>';
         $data['tabletest'] = '';
         $data['arr_groups'] = MtCategories::orderBy('id')->get();
-        $data['users'] = User::where('status', 'Y')->where('is_admin', 'f')->get();
+        // $data['users'] = User::where('status', 'Y')->where('is_admin', 'f')->get();
+        $data['users'] = ExternalUser::all();
+        // $users = ExternalUser::all();
+        // dd($users);
 
         $data['fl_readonly_mulai'] = '';
 
@@ -285,7 +305,7 @@ class MtTestHeaderController extends Controller
     {
         $id = $request->id;
 
-        $peserta = User::find($id);
+        $peserta = ExternalUser::find($id);
 
         return response()->json([
             'user' => $peserta

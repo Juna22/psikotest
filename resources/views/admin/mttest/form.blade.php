@@ -291,7 +291,7 @@ $oldgroup = old('group_kode');
                 },
                 url: "{{ url('admin/mttest/getpesertatest') }}",
                 success: function(response) {
-                    $('.nik').val(response.user.no_ktp);
+                    $('.nik').val(response.user.employee_code);
                     $('.email').val(response.user.email);
                 },
                 error: function(response) {
@@ -329,7 +329,7 @@ $oldgroup = old('group_kode');
                     },
                     url: "{{ url('admin/mttest/getpesertatest') }}",
                     success: function(data) {
-                        tr.find('.nik').val(data.user.no_ktp);
+                        tr.find('.nik').val(data.user.employee_code);
                         tr.find('.email').val(data.user.email);
                     }
                 });

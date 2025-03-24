@@ -40,6 +40,7 @@
             </div>
         </div>
         <!--Form --->
+        
         <div class="modal fade modal-form" id="modal-form">
             <div class="modal-dialog">
                 <div class="modal-content">

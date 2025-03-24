@@ -65,12 +65,12 @@ class MtQuestionController extends Controller
                 ->make(true);
         }
 
-        $data['head_title'] = 'Mt Test';
+        $data['head_title'] = 'Bank Soal MT';
         return view('admin.mtsoal.index', $data, compact('access_user'));
     }
 
     public function create(){
-        $data['head_title'] = 'MT Test - Form Add';
+        $data['head_title'] = 'Bank Soal MT - Form Add';
         $data['method'] = '';
         $data['fl_readonly'] = '';
         $data['action'] = url('admin/mtsoal');
@@ -161,7 +161,7 @@ class MtQuestionController extends Controller
 
     public function soal($id) {
         $id = decrypt($id);
-        $data['head_title'] = 'MT Test - Soal Test';
+        $data['head_title'] = 'Bank Soal MT - Soal Test';
         $data['category'] = MtCategories::find($id);
         $data['questions'] = MtQuestion::where('mt_category_id', $id)->get();
         $data['question_esays'] = MtQuestionEsay::where('mt_category_id', $id)->get();
