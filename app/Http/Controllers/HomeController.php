@@ -29,7 +29,12 @@ use App\Models\EmployeeExperience;
 use App\Models\EmployeeLanguage;
 use App\Models\EmployeeRelation;
 use App\Models\EmployeeQuestionForm;
-
+use App\Models\Evaluation;
+use App\Models\EvaluationCategory;
+use App\Models\EvaluationDetail;
+use App\Models\EvaluationIndicatorDetail;
+use App\Models\EvaluationScheduleDetail;
+use App\Models\ExternalUser;
 use App\Models\MtCategories;
 use App\Models\MtQuestion;
 use App\Models\MtQuestionEsay;
@@ -951,7 +956,8 @@ class HomeController extends Controller
     {
         $det = MtTestHeader::find(decrypt($id));
         $data['det_'] = $det;
-        $data['user'] = Employee::where('user_id', Auth::user()->id)->first();
+        // $data['user'] = Employee::where('user_id', Auth::user()->id)->first();
+        $data['user'] = ExternalUser::where('id', session('user')['user']['id'])->first();
 
         $check = MtTestDetail::where('id_header', $det->id)->first();
 
@@ -2447,4 +2453,182 @@ class HomeController extends Controller
         return redirect('dashboard/showactivity/' . encrypt($det->id_header))
             ->with('success', 'Submit Test Successfully');
     }
+
+
+
+    public function report()
+    {
+        $datas = Evaluation::where('user_id', session('user')['user']['id'])->orderBy('id', 'desc')->with(['trainer', 'schedule'])->get();        
+        return DataTables::of($datas)
+            ->addIndexColumn()
+            ->addColumn('trainer', function ($row) {
+                return $row->trainer->name;
+            })            
+            ->addColumn('category', function ($row) {
+                return $row->schedule->mtCategory->name;
+            })       
+            ->addColumn('action', function ($row) {
+
+                $id = encrypt($row->id);
+
+                $par_show = URL::to('/dashboard/showreport') . '/' . $id;
+
+                $menu = '';
+                $menu .= "<td align='center'>";
+                $menu .= "	<button class='btn btn-xs btn-outline-primary view' type='button' onClick=window.open('$par_show','_blank')><i class='fas fa-eye'></i> Report</button>";                    
+                $menu .= ' </td>';
+                return $menu;              
+            })
+            ->rawColumns(['action'])            
+            ->make(true);
+    }
+
+
+    public function showreport($id)
+    {
+        $id = decrypt($id);
+        $data['head_title'] = 'Report Evaluasi';
+       
+        $data['evaluation'] = Evaluation::where('id', $id)->with(['detail', 'schedule', 'trainer'])->first();        
+        $data['categories'] = EvaluationCategory::get();
+        $data['user'] = ExternalUser::where('id', $data['evaluation']->user_id)->first();
+        return view('showreport', $data);
+    }
+
+
+    public function evtrainer()
+    {
+        $evaluation = EvaluationScheduleDetail::orderBy('id')->where('user_id', session('user')['user']['id'])->with(['schedule'])->get();
+
+            return DataTables::of($evaluation)
+                ->addIndexColumn()
+                ->addColumn('periode', function($row) {
+                    return $row->schedule->code;
+                })
+                ->addColumn('title', function($row) {
+                    return $row->schedule->title;
+                })
+                ->addColumn('start', function($row) {
+                    return $row->schedule->date_start;
+                })
+                ->addColumn('end', function($row) {
+                    return $row->schedule->date_end;
+                })
+                ->addColumn('trainer', function($row) {
+                    return $row->schedule->trainer->name;
+                })
+                ->addColumn('category', function($row) {
+                    return $row->schedule->mtCategory->name;
+                })
+                ->addColumn('action', function ($row) {                    
+                    $id = encrypt($row->id);
+                    $evtid = encrypt($row->evaluation_id);
+                    
+                    $par_form = URL::to('/dashboard/evform') . '/' . $id;
+                    $par_detail = URL::to('/dashboard/showevt') . '/' . $evtid;
+
+                    $menu = '';
+                    $menu .= "<td align='center'>";
+
+                    if (strtotime($row->schedule->date_end) >= strtotime(date('Y-m-d'))) {
+                        if (($row->status != 'f') ) {
+                            $menu .= "	<button class='btn btn-xs btn-default view' type='button' onClick=window.location='$par_form'><i class='fas fa-clipboard-list'></i> Form</button>";
+                        } else {
+                            // $menu .= "<span class='badge bg-success'>Finish</span>";
+                            $menu .= "<button class='btn btn-outline-primary btn-xs' type='button' onClick=window.open('$par_detail','_blank')><i class='fas fa-eye'></i> Report</button>";
+                        }
+                        
+                    } else {
+                        $menu .= "	<button class='btn btn-danger btn-xs' type='button' onClick='javascript:void(0)' style='cursor: no-drop;'><i class='fas fa-ban'></i> Expired</button>";
+                    }
+                    
+                    // if ($row->status != 'f') {
+                    //     $menu .= "	<button class='btn btn-xs btn-default view' type='button' onClick=window.location='$par_form'><i class='fas fa-clipboard-list'></i> Form</button>";
+                    // } else if($row->date_end < date('Y-m-d')) {
+                    //     $menu .= "<span class='badge bg-secondary'>expired</span>";
+                    // }else{
+                    //     $menu .= "<span class='badge bg-success'>Finish</span>";
+                    // }
+
+                    $menu .= ' </td>';
+                    return $menu;
+                })
+                ->rawColumns(['action'])
+                ->make(true);
+    }
+
+    public function evform($id)
+    {
+        $id = decrypt($id);
+
+        $data['jadwal'] = EvaluationScheduleDetail::where('id', $id)->with(['schedule'])->first();
+        $data['categories'] = EvaluationCategory::get();
+        $data['indicators'] = EvaluationIndicatorDetail::where('used', 't')->orderBy('evaluation_category_id', 'asc')->get();
+
+        return view('evform', $data);
+    }
+
+    public function storevaluation(Request $request)
+    {
+        try {
+            $dataArr = array();    
+            $_arr = array();            
+
+            for ($i = 1; $i < count(($request->evaluation_details)) + 1; $i++) {
+                    for ($j = 0; $j < count(($request->evaluation_details[$i])); $j++) {
+                        $dataArr[] = $request->evaluation_details[$i][$j];
+                    }
+                }
+     
+            $head = Evaluation::insertGetId([
+                'review_id' => $request['review_id'],
+                'evaluation_schedule_id' => $request['evaluation_schedule_id'],
+                'user_id' => $request['user_id'],
+                'used' => 'mt',
+                'created_at' => date('Y-m-d'),
+                'date' => date('Y-m-d')
+            ]);
+
+            $schedule = EvaluationScheduleDetail::find($request->id);
+            $schedule->status = 'f';
+            $schedule->evaluation_id = $head;
+            $schedule->save();
+            if (!empty($dataArr)) {
+                foreach ($dataArr as $idx => $value) {
+                
+                    $_arr[$idx]['evaluation_id'] = $head;
+                    $_arr[$idx]['offer'] = $value['offer'];
+                    $_arr[$idx]['value'] = $value['value'];
+                    $_arr[$idx]['user_id'] = $request['user_id'];
+                    $_arr[$idx]['evaluation_indicator_detail_id'] = $value['evaluation_indicator_detail_id'];
+                }
+
+                EvaluationDetail::insert($_arr);
+            }
+
+            
+            return response()->json([
+                'status' => 200,
+                'message' => 'Data Create Successfully'
+            ]);
+        } catch (Exception $err) {
+            return response()->json([
+                'status' => $err,
+                'message' => $err->getMessage()
+            ]);
+        }
+    }
+
+
+    public function showevt($id)
+    {
+        $id = decrypt($id);
+        $data['head_title'] = 'Report Evaluasi';
+       
+        $data['evaluation'] = Evaluation::where('id', $id)->with(['detail', 'user', 'schedule', 'trainer'])->first();        
+        $data['categories'] = EvaluationCategory::get();
+        return view('showevt', $data);
+    }
 }
+
+

@@ -13,9 +13,13 @@ class EvaluationScheduleDetail extends Model
     protected $guarded = [];   
     protected $with = ['user'];
 
+    // public function user()
+    // {
+    //     return $this->belongsTo(User::class, 'user_id', 'id');
+    // }
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id', 'id');
+        return $this->belongsTo(ExternalUser::class, 'user_id', 'id');
     }
 
     public function schedule()

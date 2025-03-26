@@ -66,6 +66,9 @@ Route::middleware(['auth.custome'])->group(function () {
     Route::post('/dashboard/changepwd', [HomeController::class, 'changepwd'])->name('changepwd');
     Route::get('/dashboard/getactivity', [HomeController::class, 'getactivity'])->name('getactivity');
 
+    Route::get('/dashboard/report', [HomeController::class, 'report'])->name('report');  
+    Route::get('/dashboard/showreport/{id}', [HomeController::class, 'showreport'])->name('showreport');
+
     Route::get('/dashboard/evtrainer', [HomeController::class, 'evtrainer'])->name('evtrainer');  
     Route::get('/dashboard/evform/{id}', [HomeController::class, 'evform'])->name('evform');  
     Route::post('/storevaluation', [HomeController::class, 'storevaluation'])->name('storevaluation'); 

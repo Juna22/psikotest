@@ -756,6 +756,12 @@
                     <li class="nav-item">
                         <a class="nav-link {{ empty(old('tabs_id')) ? 'active' : '' }}" id="custom-tabs-one-mt-tab" data-toggle="pill" href="#custom-tabs-one-mt" role="tab" aria-controls="custom-tabs-one-mt" aria-selected="true">Management Trainee</a>
                     </li>
+                    <li class="nav-item" onclick="reloadtable2()">
+                        <a class="nav-link {{ old('tabs_id') == 'evaluation' ? 'active' : '' }}" id="custom-tabs-one-evaluation-tab" data-toggle="pill" href="#custom-tabs-one-evaluation" role="tab" aria-controls="custom-tabs-one-evaluation" aria-selected="false">Hasil Evaluasi</a>
+                    </li>
+                    <li class="nav-item" onclick="reloadtable3()">
+                        <a class="nav-link {{ old('tabs_id') == 'evtrainer' ? 'active' : '' }}" id="custom-tabs-one-evtrainer-tab" data-toggle="pill" href="#custom-tabs-one-evtrainer" role="tab" aria-controls="custom-tabs-one-evtrainer" aria-selected="false">Jadwal Evaluasi Trainer</a>
+                    </li>
                     @else
                     <li class="nav-item">
                         <a class="nav-link {{ empty(old('tabs_id')) ? 'active' : '' }}" id="custom-tabs-one-information-tab" data-toggle="pill" href="#custom-tabs-one-information" role="tab" aria-controls="custom-tabs-one-information" aria-selected="false">Personal Info</a>
@@ -786,6 +792,40 @@
                                         <th style="width:24%;text-align: left">Pilihan Ganda</th>
                                         <th style="width:20%;text-align: left">Esay</th>
                                         <th style="width:3%;text-align: center">Lulus/Tidak</th>
+                                    </tr>
+                                </thead>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade {{ old('tabs_id') == 'evaluation' ? 'active show' : '' }}" id="custom-tabs-one-evaluation" role="tabpanel" aria-labelledby="custom-tabs-one-evaluation-tab">
+                        <div class="table-responsive">
+                            <table id="dtEvaluation" class="table table-bordered table-hover table-sm" style="width: 100%">
+                                <thead>
+                                    <tr>
+                                        <th style="width:5%;text-align: center">#</th>
+                                        <th style="width:15%;text-align: center">Action</th>
+                                        <th style="width:25%;text-align: center">Kategori Evaluasi</th>
+                                        <th style="width:35%;text-align: center">Trainer</th>
+                                        <th style="width:20%;text-align: center">Date</th>
+                                    </tr>
+                                </thead>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade {{ old('tabs_id') == 'evtrainer' ? 'active show' : '' }}" id="custom-tabs-one-evtrainer" role="tabpanel" aria-labelledby="custom-tabs-one-evtrainer-tab">
+                        <div class="table-responsive">
+                            <table id="dtEvTrainer" class="table table-bordered table-hover table-sm" style="width: 100%">
+                                <thead>
+                                    <tr>
+                                        <th style="width:5%;text-align: center">#</th>
+                                        <th style="width:15%;text-align: center">Action</th>
+                                        <th style="width:15%;text-align: center">Kode Periode</th>
+                                        <th style="width:15%;text-align: center">Title</th>
+                                        <th style="width:10%;text-align: center">Start Date</th>
+                                        <th style="width:10%;text-align: center">End Date</th>
+                                        <th style="width:15%;text-align: center">Trainer</th>
+                                        <th style="width:15%;text-align: center">Kategori</th>
                                     </tr>
                                 </thead>
                             </table>
@@ -2224,6 +2264,99 @@
                     name: 'status'
                 },
             ],
+        });
+
+        var table = $('#dtEvaluation').DataTable({
+            processing: true,
+            serverSide: true,
+            responsive: true,
+            ajax: {
+                url: "{{ route('report') }}",
+                type: 'GET',
+            },
+            columns: [{
+                    className: "text-center",
+                    data: 'DT_RowIndex',
+                    name: 'DT_RowIndex',
+                    orderable: false,
+                    searchable: false
+                },
+                {
+                    className: "text-center",
+                    name: 'action',
+                    data: 'action'
+                },
+                {
+                    className: "text-center",
+                    data: 'category',
+                    name: 'category'
+                },
+                {
+                    className: "text-center",
+                    data: 'trainer',
+                    name: 'trainer'
+                },                
+                {
+                    className: "text-center",
+                    data: 'date',
+                    name: 'date'
+                },                
+            ]
+        });
+
+
+        var table = $('#dtEvTrainer').DataTable({
+            processing: true,
+            serverSide: true,
+            responsive: true,
+            ajax: {
+                url: "{{ route('evtrainer') }}",
+                type: 'GET',
+            },
+            columns: [{
+                    className: "text-center",
+                    data: 'DT_RowIndex',
+                    name: 'DT_RowIndex',
+                    orderable: false,
+                    searchable: false
+                },
+                {
+                    className: "text-center",
+                    name: 'action',
+                    data: 'action'
+                },
+                {
+                    className: "text-left",
+                    data: 'periode',
+                    name: 'periode'
+                },
+                {
+                    className: "text-left",
+                    data: 'title',
+                    name: 'title'
+                },
+                {
+                    className: "text-center",
+                    data: 'start',
+                    name: 'start'
+                },
+                {
+                    className: "text-center",
+                    data: 'end',
+                    name: 'end'
+                },
+                {
+                    className: "text-center",
+                    data: 'trainer',
+                    name: 'trainer'
+                },
+                {
+                    className: "text-center",
+                    data: 'category',
+                    name: 'category'
+                },
+                
+            ],           
         });
 
         $('#dtMt tbody').on('click', 'tr.dtrg-start', function() {

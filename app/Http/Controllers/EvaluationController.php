@@ -9,7 +9,9 @@ use App\Models\EvaluationDetail;
 use App\Models\EvaluationIndicatorDetail;
 use App\Models\EvaluationSchedule;
 use App\Models\EvaluationScheduleDetail;
+use App\Models\ExternalUser;
 use App\Models\MtCategories;
+use App\Models\MtTestHeader;
 use App\Models\User;
 // use App\Models\EvaluationCategoryDetail;
 use Exception;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Facades\DB;
 
 class EvaluationController extends Controller
 {
@@ -27,7 +30,8 @@ class EvaluationController extends Controller
 
         if (request()->ajax()) {
             $evaluation = EvaluationSchedule::orderBy('id')->get();
-
+            $users = DB::connection('external_pgsql')->table('users')->get();
+            // dd($evaluation);
             return DataTables::of($evaluation)
                 ->addIndexColumn()
                 ->addColumn('action', function ($row) {
@@ -258,15 +262,20 @@ class EvaluationController extends Controller
     public function report()
     {
         if (request()->ajax()) {
-            $evaluation = Evaluation::orderBy('id')->with(['user', 'schedule'])->get();
+            $evaluation = Evaluation::orderBy('id')->with(['schedule'])->get();
 
+           
             return DataTables::of($evaluation)
                 ->addIndexColumn()
                 ->addColumn('nik', function($row) {
-                    return $row->user->no_ktp;
+                    $users = DB::connection('external_pgsql')->table('users')->get();
+                    $user = $users->firstWhere('id', $row->user_id);                    
+                    return $user->employee_code;
                 })
                 ->addColumn('name', function($row) {
-                    return $row->user->name;
+                    $users = DB::connection('external_pgsql')->table('users')->get();
+                    $user = $users->firstWhere('id', $row->user_id);    
+                    return $user->name;
                 })
                 ->addColumn('category', function($row) {
                     return $row->schedule->mtCategory->name;
@@ -298,8 +307,9 @@ class EvaluationController extends Controller
         $id = decrypt($id);
         $data['head_title'] = 'Report Evaluasi';
        
-        $data['evaluation'] = Evaluation::where('id', $id)->with(['detail', 'user', 'schedule', 'trainer'])->first();        
+        $data['evaluation'] = Evaluation::where('id', $id)->with(['detail', 'schedule', 'trainer'])->first();        
         $data['categories'] = EvaluationCategory::get();
+        $data['user'] = ExternalUser::where('id', $data['evaluation']->user_id)->first();
         return view('admin.evaluation.showreport', $data);
     }
 
@@ -326,10 +336,20 @@ class EvaluationController extends Controller
     {
         // if ($request()->ajax()) {
         $trainer = User::where('mentor', 't')->where('question_access', 'LIKE', '%'  . $request->id . '%')->get();
+        $mt_headers = MtTestHeader::where('group_kode', $request->id)->select('no_ktp')->groupBy('no_ktp')->get();
+
+        $users = DB::connection('external_pgsql')->table('users')->get();
+        $dataUser = $mt_headers->map(function ($post) use ($users) {
+            $user = $users->firstWhere('employee_code', $post->no_ktp);
+            $post->user_name = $user ? $user->name : 'Unknown';
+            $post->user_id = $user ? $user->id : 'Unknown';
+            return $post;
+        });
 
         return response()->json([
             'status' => 'success',
-            'data' => $trainer
+            'trainers' => $trainer,
+            'users' => $dataUser
         ]);
         // }
     }

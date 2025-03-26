@@ -85,6 +85,7 @@ class EvaluationMtController extends Controller
         $data['jadwal'] = EvaluationSchedule::where('id', $id)->with(['scheduleDetail'])->first();
         $data['indicators'] = EvaluationIndicatorDetail::where('used', 'mt')->orderBy('evaluation_category_id', 'asc')->get();
         $data['old'] = Evaluation::where('evaluation_schedule_id', $id)->with(['detail'])->first();
+        // dd('test');
         return view('admin.evaluationmt.form', $data);
     }
 

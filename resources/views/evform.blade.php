@@ -12,7 +12,7 @@
             <div class="card-body">
                 <input type="hidden" name="id" value="{{$jadwal->id}}">
                 <input type="hidden" name="user_id" value="{{$jadwal->schedule->trainer->id}}">
-                <input type="hidden" name="review_id" value="{{Auth::user()->id}}">
+                <input type="hidden" name="review_id" value="{{session('user')['user']['id']}}">
                 <input type="hidden" name="evaluation_schedule_id" value="{{$jadwal->schedule->id}}">
                 <div class="row mr-5 ml-5">
                     <div class="col-md-2 mb-2">

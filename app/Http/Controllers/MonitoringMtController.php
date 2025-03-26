@@ -37,12 +37,15 @@ class MonitoringMtController extends Controller
             $datas = MtAnswer::whereBetween('date_start', [$date_from, $date_to])->where('mt_category_id', $_REQUEST['category'])->with(['MtHeader', 'MtCategory'])->get();        
             } else {
             $datas = MtAnswer::whereBetween('date_start', [$date_from, $date_to])->with(['MtHeader', 'MtCategory'])->get();        
-            }
+            }  
+            
+            $users = DB::connection('external_pgsql')->table('users')->get();
 
             return DataTables::of($datas)
                 ->addIndexColumn()
-                ->addColumn('mt_user', function ($row) {
-                    return '(P' . $row->MtHeader->user->plants->plant_code . ') ' . $row->MtHeader->user->name;
+                ->addColumn('mt_user', function ($row) use ($users) {
+                    $user = $users->firstWhere('employee_code', $row->MtHeader->no_ktp);                    
+                    return $user->name;
                 })
                 ->addColumn('category', function ($row) {
                     return $row->MtCategory->name;
@@ -86,9 +89,10 @@ class MonitoringMtController extends Controller
     {
         $id = decrypt($id);
         $data['head_title'] = 'Penilaian Mentor';
-        $data['answers'] = MtAnswer::with(['MtHeader', 'MtCategory','mtAnswerEsay', 'MtAnswerComment'])->find($id);        
-        // dd($data['answers']);
-        return view('admin.monitoringmt.showanswer', $data);
+        $data['answers'] = MtAnswer::with(['MtHeader', 'MtCategory','mtAnswerEsay', 'MtAnswerComment'])->find($id); 
+        $users = DB::connection('external_pgsql')->table('users')->where('employee_code', $data['answers']['MtHeader']['no_ktp'])->first();       
+  
+        return view('admin.monitoringmt.showanswer', $data, compact('users'));
     }
 
 

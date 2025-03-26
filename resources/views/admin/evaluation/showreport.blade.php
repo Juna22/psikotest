@@ -22,7 +22,7 @@
             <div class="item form-group row">
                 <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">NIK</label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">
-                    <input type="text" class="form-control" value="{{$evaluation->user->no_ktp}}" readonly="">
+                    <input type="text" class="form-control" value="{{$user->employee_code}}" readonly="">
                 </div>
                 <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Kode Periode</label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">
@@ -31,7 +31,7 @@
                 <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Nama MT
                 </label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">
-                    <input type="text" class="form-control" value="{{$evaluation->user->name}}" readonly="">
+                    <input type="text" class="form-control" value="{{$user->name}}" readonly="">
                 </div>
                 <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Tgl. Evaluasi</label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">

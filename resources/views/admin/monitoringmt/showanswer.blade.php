@@ -14,7 +14,6 @@ if($exp_[1] > 0) {
 $check_[] = $val;
 }
 }
-
 @endphp
 
 <form id="frm-addPenilai" method="POST" action="{{route('admin.store')}}" enctype="multipart/form-data">
@@ -35,14 +34,14 @@ $check_[] = $val;
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label for="" class="form-label">NIK</label>
-                                    <input type="text" class="form-control" value="{{$answers->MtHeader->user->no_ktp}}" disabled>
+                                    <input type="text" class="form-control" value="{{$answers->MtHeader->no_ktp}}" disabled>
                                 </div>
                                 <!-- <strong>Start : </strong> <i>{{$answers->date_start}}</i> -->
                             </div>
                             <div class="col-md-8">
                                 <div class="form-group">
                                     <label for="" class="form-label">Nama</label>
-                                    <input type="text" class="form-control" value="{{$answers->MtHeader->user->name}}" disabled>
+                                    <input type="text" class="form-control" value="{{$users->name}}" disabled>
                                 </div>
                                 <!-- <strong>Kategori : </strong> <i>{{$answers->MtCategory->name}}</i> -->
                             </div>

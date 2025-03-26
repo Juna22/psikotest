@@ -34,6 +34,7 @@
     <link rel="stylesheet"
         href="{{ asset('admin/endusers/plugins/datatables-buttons/css/buttons.bootstrap4.min.css') }}">
     <link rel="stylesheet" href="{{ asset('admin/endusers/dist/css/adminlte.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin/endusers/plugins/bs-stepper/css/bs-stepper.min.css') }}">
     <link href="{{ asset('admin/vendors/toastr/toastr.min.css') }}" rel="stylesheet">
     <link href="{{ asset('admin/endusers/plugins/select2/css/select2.min.css') }}" rel="stylesheet">
     <link href="{{ asset('admin/endusers/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css') }}"
@@ -98,6 +99,7 @@
     <script src="{{ asset('admin/endusers/plugins/jszip/jszip.min.js') }}"></script>
     <script src="{{ asset('admin/endusers/plugins/pdfmake/pdfmake.min.js') }}"></script>
     <script src="{{ asset('admin/endusers/plugins/pdfmake/vfs_fonts.js') }}"></script>
+    <script src="{{ asset('admin/endusers/plugins/bs-stepper/js/bs-stepper.min.js') }}"></script>
     <script src="{{ asset('admin/endusers/plugins/datatables-buttons/js/buttons.html5.min.js') }}"></script>
     <script src="{{ asset('admin/endusers/plugins/datatables-buttons/js/buttons.print.min.js') }}"></script>
     <script src="{{ asset('admin/endusers/plugins/datatables-buttons/js/buttons.colVis.min.js') }}"></script>

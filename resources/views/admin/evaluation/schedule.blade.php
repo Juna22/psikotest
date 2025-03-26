@@ -98,12 +98,12 @@ $oldgroup = old('group_kode');
                                     <button class="btn btn-sm btn-success" id="insert" type="button" disabled><i class="fas fa-plus"></i></button>
                                 </td>
                                 <td>
-                                    <select class="form-control form-control-sm" name="evaluation_schedule_details[0][user_id]" id="select" width="100%" disabled>
+                                    <select class="form-control form-control-sm item" name="evaluation_schedule_details[0][user_id]" id="select" width="100%" disabled>
                                         <option value=""></option>
-                                        @foreach($users as $idx => $valUser)
+                                        <!-- @foreach($users as $idx => $valUser)
                                         <option value="{{$valUser->id}}">{{$valUser->name}}</option>
                                         
-                                        @endforeach
+                                        @endforeach -->
                                     </select>
                                 </td>
                                 <td>
@@ -128,6 +128,7 @@ $oldgroup = old('group_kode');
 
 @push('js')
 <script>
+    let dataUser = [];
     $(document).ready(() => {
         $('.slc').select2({
             placeholder: 'Pilih kategori...'
@@ -144,13 +145,21 @@ $oldgroup = old('group_kode');
                 },
                 url: "{{ url('admin/evaluation/gettrainer') }}",
                 success: function(response) {
-                    if ((response.data).length > 0) {
+                    if ((response.trainers).length > 0) {
                         $('#insert').prop('disabled', false);
                         $('#select').prop('disabled', false);
                         $('.trainer').html('');
-                        $.each(response.data, (i, val) => {
+                        $.each(response.trainers, (i, val) => {
                             $('.trainer').append('<option value="' + val.id + '">' + val.name + '</option>')
                         });
+                    }
+
+                    if ((response.users).length > 0) {
+                        dataUser = response.users;
+                        $.each(response.users, (i, val) => {
+                            $('.item').append('<option value="' + val.user_id + '">' + val.user_name + '</option>')
+                        });
+
                     }
                 },
                 error: function(response) {
@@ -165,6 +174,7 @@ $oldgroup = old('group_kode');
         $('.trainer').select2();
 
         $('#select').select2({}).on('select2:select', (e) => {
+
             let nik = e.params.data.id;
 
             $.ajax({
@@ -178,8 +188,14 @@ $oldgroup = old('group_kode');
                 },
                 url: "{{ url('admin/mttest/getpesertatest') }}",
                 success: function(response) {
-                    $('.nik').val(response.user.no_ktp);
+                    $('.nik').val(response.user.employee_code);
                     $('.email').val(response.user.email);
+
+                    const indexToDelete = dataUser.findIndex(item => item.user_id === parseInt(nik));
+                    if (indexToDelete !== -1) {
+                        dataUser.splice(indexToDelete, 1); // Remove the item at that index
+                    }
+
                 },
                 error: function(response) {
                     var errors = response.responseJSON;
@@ -194,17 +210,22 @@ $oldgroup = old('group_kode');
         let counter = 1;
         $("#insert").on("click", function(e) {
             if (e.originalEvent.defaultPrevented) return;
+            e.preventDefault();
+
 
             var cols = '';
             cols += '<tr>'
             cols += '<td class="text-center"><button class="btn btn-sm btn-danger" id="del"><i class="fas fa-times"></i></button></td> ';
-            cols += '<td><select class="form-control form-control-sm item" width="100%" name="evaluation_schedule_details['+counter+'][user_id]"><option></option>@foreach($users as $idx => $valUser){<option value="{{$valUser->id}}">{{$valUser->name}}</option>}@endforeach </select></td>';
+            cols += '<td><select class="form-control form-control-sm item" width="100%" name="evaluation_schedule_details[' + counter + '][user_id]"><option></option></select></td>';
             cols += '<td><input type="text" class="form-control form-control-sm nik" placeholder="NIK..." readonly></td>';
             cols += '<td><input type="text"  class="form-control form-control-sm email" placeholder="Email..." readonly></td>';
             cols += '</tr>';
 
             // nambah baris didalam tabel
             $(".peserta>tbody").append(cols);
+            $.each(dataUser, (i, val) => {
+                $('.item').append('<option value="' + val.user_id + '">' + val.user_name + '</option>')
+            });
 
             $('.item').select2({}).on('select2:select', function(e) {
                 var nik = e.params.data.id;
@@ -222,6 +243,11 @@ $oldgroup = old('group_kode');
                     success: function(data) {
                         tr.find('.nik').val(data.user.no_ktp);
                         tr.find('.email').val(data.user.email);
+
+                        const indexToDelete = dataUser.findIndex(item => item.user_id === parseInt(nik));
+                        if (indexToDelete !== -1) {
+                            dataUser.splice(indexToDelete, 1); // Remove the item at that index
+                        }
                     }
                 });
             });
