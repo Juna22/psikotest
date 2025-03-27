@@ -29,7 +29,11 @@ class EvaluationController extends Controller
         $access_user = UserHelper::checkMenuAccess(Route::current()->uri());
 
         if (request()->ajax()) {
-            $evaluation = EvaluationSchedule::orderBy('id')->get();
+            $date_from = isset($_REQUEST['date_from']) ? $_REQUEST['date_from'] : date('Y-m-01');
+            $date_to = isset($_REQUEST['date_to']) ? $_REQUEST['date_to'] : date('Y-m-d');
+
+            $evaluation = EvaluationSchedule::where('evaluation_schedules.date_start', '>=', $date_from)
+            ->where('evaluation_schedules.date_start', '<=', $date_to)->orderBy('id')->get();
             $users = DB::connection('external_pgsql')->table('users')->get();
             // dd($evaluation);
             return DataTables::of($evaluation)
@@ -262,7 +266,11 @@ class EvaluationController extends Controller
     public function report()
     {
         if (request()->ajax()) {
-            $evaluation = Evaluation::orderBy('id')->with(['schedule'])->get();
+            $date_from = isset($_REQUEST['date_from']) ? $_REQUEST['date_from'] : date('Y-m-01');
+            $date_to = isset($_REQUEST['date_to']) ? $_REQUEST['date_to'] : date('Y-m-d');
+
+            $evaluation = Evaluation::where('evaluations.date', '>=', $date_from)
+            ->where('evaluations.date', '<=', $date_to)->with(['schedule'])->orderBy('id')->get();
 
             return DataTables::of($evaluation)
                 ->addIndexColumn()
@@ -294,6 +302,9 @@ class EvaluationController extends Controller
                 })
                 ->addColumn('category', function ($row) {
                     return $row->schedule->mtCategory->name;
+                })
+                ->addColumn('date', function ($row) {
+                    return date('d-m-Y', strtotime($row->date));
                 })
                 ->addColumn('action', function ($row) {
 

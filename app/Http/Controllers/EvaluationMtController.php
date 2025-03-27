@@ -26,7 +26,11 @@ class EvaluationMtController extends Controller
         $access_user = UserHelper::checkMenuAccess(Route::current()->uri());
 
         if (request()->ajax()) {
-            $evaluation = EvaluationSchedule::orderBy('id')->where('trainer_id', Auth::user()->id)->get();
+            $date_from = isset($_REQUEST['date_from']) ? $_REQUEST['date_from'] : date('Y-m-01');
+            $date_to = isset($_REQUEST['date_to']) ? $_REQUEST['date_to'] : date('Y-m-d');
+
+            $evaluation = EvaluationSchedule::orderBy('id')->where('trainer_id', Auth::user()->id)->where('evaluation_schedules.date_start', '>=', $date_from)
+            ->where('evaluation_schedules.date_start', '<=', $date_to)->get();
 
             return DataTables::of($evaluation)
                 ->addIndexColumn()
