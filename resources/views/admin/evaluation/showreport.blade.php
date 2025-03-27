@@ -22,24 +22,24 @@
             <div class="item form-group row">
                 <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">NIK</label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">
-                    <input type="text" class="form-control" value="{{$user->employee_code}}" readonly="">
+                    <input type="text" class="form-control" value="{{$code}}" readonly="">
                 </div>
                 <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Kode Periode</label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">
                     <input type="text" class="form-control" value="{{$evaluation->schedule->code}}" readonly="">
                 </div>
-                <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Nama MT
+                <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Yang Dinilai
                 </label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">
-                    <input type="text" class="form-control" value="{{$user->name}}" readonly="">
+                    <input type="text" class="form-control" value="{{$user}}" readonly="">
                 </div>
                 <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Tgl. Evaluasi</label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">
                     <input type="text" class="form-control" value="{{date('Y-m-d', strtotime($evaluation->created_at))}}" readonly="">
                 </div>
-                <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Trainer</label>
+                <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Penilai</label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">
-                    <input type="text" class="form-control" value="{{$evaluation->trainer->name}}" readonly="">
+                    <input type="text" class="form-control" value="{{$trainer}}" readonly="">
                 </div>
                 <label class="control-label col-md-2 col-sm-2 col-xs-12 mb-2">Kategori</label>
                 <div class="col-md-4 col-sm-4 col-xs-12 mb-2">

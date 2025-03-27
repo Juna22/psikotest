@@ -264,20 +264,35 @@ class EvaluationController extends Controller
         if (request()->ajax()) {
             $evaluation = Evaluation::orderBy('id')->with(['schedule'])->get();
 
-           
             return DataTables::of($evaluation)
                 ->addIndexColumn()
-                ->addColumn('nik', function($row) {
-                    $users = DB::connection('external_pgsql')->table('users')->get();
-                    $user = $users->firstWhere('id', $row->user_id);                    
-                    return $user->employee_code;
+                ->addColumn('nik', function ($row) {
+                    $nik = '';
+                    if ($row->used == 'mt') {
+                        $users = DB::connection('external_pgsql')->table('users')->get();
+                        $user = $users->firstWhere('id', $row->user_id);
+                        $nik = $user->employee_code;
+                    } else {
+                        $user = User::where('id', $row->user_id)->first();
+                        $nik = $user->id_karyawan;
+                    }
+
+                    return $nik;
                 })
-                ->addColumn('name', function($row) {
-                    $users = DB::connection('external_pgsql')->table('users')->get();
-                    $user = $users->firstWhere('id', $row->user_id);    
-                    return $user->name;
+                ->addColumn('name', function ($row) {
+                    $name = '';
+                    if ($row->used == 'mt') {
+                        $users = DB::connection('external_pgsql')->table('users')->get();
+                        $user = $users->firstWhere('id', $row->user_id);
+                        $name = $user->name;
+                    } else {
+                        $user = User::where('id', $row->user_id)->first();
+                        $name = $user->name;
+                    }
+
+                    return $name;
                 })
-                ->addColumn('category', function($row) {
+                ->addColumn('category', function ($row) {
                     return $row->schedule->mtCategory->name;
                 })
                 ->addColumn('action', function ($row) {
@@ -289,7 +304,7 @@ class EvaluationController extends Controller
 
                     $menu = '';
                     $menu .= "<td align='center'>";
-                    $menu .= "	<button class='btn btn-xs btn-info view' type='button' onClick=window.location='$report'><i class='fas fa-eye'></i> Report</button>";                    
+                    $menu .= "	<button class='btn btn-xs btn-info view' type='button' onClick=window.location='$report'><i class='fas fa-eye'></i> Report</button>";
                     $menu .= ' </td>';
                     return $menu;
                 })
@@ -306,10 +321,25 @@ class EvaluationController extends Controller
     {
         $id = decrypt($id);
         $data['head_title'] = 'Report Evaluasi';
-       
-        $data['evaluation'] = Evaluation::where('id', $id)->with(['detail', 'schedule', 'trainer'])->first();        
+
+        $data['evaluation'] = Evaluation::where('id', $id)->with(['detail', 'schedule'])->first();
         $data['categories'] = EvaluationCategory::get();
-        $data['user'] = ExternalUser::where('id', $data['evaluation']->user_id)->first();
+        if ($data['evaluation']->used == 'mt') {
+            $users = DB::connection('external_pgsql')->table('users')->get();
+            $user = $users->firstWhere('id', $data['evaluation']->user_id);
+            $trainer = User::where('id', $data['evaluation']->review_id)->first();
+            $data['code'] = $user->employee_code;
+            $data['user'] = $user->name;
+            $data['trainer'] = $trainer->name;
+        } else {
+            $user = User::where('id', $data['evaluation']->user_id)->first();
+            $trainers = DB::connection('external_pgsql')->table('users')->get();
+            $trainer = $trainers->firstWhere('id', $data['evaluation']->review_id);
+            $data['code'] = $user->nik;
+            $data['user'] = $user->name;
+            $data['trainer'] = $trainer->name;
+        }
+        
         return view('admin.evaluation.showreport', $data);
     }
 

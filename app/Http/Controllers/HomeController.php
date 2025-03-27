@@ -2584,7 +2584,7 @@ class HomeController extends Controller
                 'review_id' => $request['review_id'],
                 'evaluation_schedule_id' => $request['evaluation_schedule_id'],
                 'user_id' => $request['user_id'],
-                'used' => 'mt',
+                'used' => 'trainer',
                 'created_at' => date('Y-m-d'),
                 'date' => date('Y-m-d')
             ]);
@@ -2625,8 +2625,9 @@ class HomeController extends Controller
         $id = decrypt($id);
         $data['head_title'] = 'Report Evaluasi';
        
-        $data['evaluation'] = Evaluation::where('id', $id)->with(['detail', 'user', 'schedule', 'trainer'])->first();        
+        $data['evaluation'] = Evaluation::where('id', $id)->with(['detail', 'user', 'schedule'])->first();        
         $data['categories'] = EvaluationCategory::get();
+        $data['trainer'] = ExternalUser::where('id', $data['evaluation']->review_id)->first();
         return view('showevt', $data);
     }
 }
