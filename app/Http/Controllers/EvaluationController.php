@@ -282,7 +282,7 @@ class EvaluationController extends Controller
                         $nik = $user->employee_code;
                     } else {
                         $user = User::where('id', $row->user_id)->first();
-                        $nik = $user->id_karyawan;
+                        $nik = $user->no_ktp;
                     }
 
                     return $nik;
@@ -346,7 +346,7 @@ class EvaluationController extends Controller
             $user = User::where('id', $data['evaluation']->user_id)->first();
             $trainers = DB::connection('external_pgsql')->table('users')->get();
             $trainer = $trainers->firstWhere('id', $data['evaluation']->review_id);
-            $data['code'] = $user->nik;
+            $data['code'] = $user->no_ktp;
             $data['user'] = $user->name;
             $data['trainer'] = $trainer->name;
         }
