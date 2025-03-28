@@ -270,7 +270,7 @@ class EvaluationController extends Controller
             $date_to = isset($_REQUEST['date_to']) ? $_REQUEST['date_to'] : date('Y-m-d');
 
             $evaluation = Evaluation::where('evaluations.date', '>=', $date_from)
-            ->where('evaluations.date', '<=', $date_to)->with(['schedule'])->orderBy('id')->get();
+            ->where('evaluations.date', '<=', $date_to)->with(['schedule'])->orderBy('date', 'Desc')->get();
 
             return DataTables::of($evaluation)
                 ->addIndexColumn()

@@ -40,8 +40,7 @@ class MtTestHeaderController extends Controller
             $users = DB::connection('external_pgsql')->table('users')->get();
             $mt_test_header = DB::table('mt_test_headers')->join('mt_categories', DB::raw('CAST(mt_test_headers.group_kode AS INTEGER)'), '=', 'mt_categories.id')->where('mt_test_headers.tgl_mulai', '>=', $date_from)
             ->where('mt_test_headers.tgl_mulai', '<=', $date_to)
-            ->whereNull('kode_batch')->get();
-            // $category = MtCategories::all();
+            ->whereNull('kode_batch')->orderBy('tgl_mulai', 'Desc')->get();            
             
             $datas = $mt_test_header->map(function ($post) use ($users) {
                 $user = $users->firstWhere('employee_code', $post->no_ktp);

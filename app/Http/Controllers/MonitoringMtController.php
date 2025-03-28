@@ -34,9 +34,9 @@ class MonitoringMtController extends Controller
             $date_to = isset($_REQUEST['date_to']) ? $_REQUEST['date_to'] . ' 23:59:59'  : date('Y-m-d 23:59:59');
  
             if (isset($_REQUEST['category'])) {
-            $datas = MtAnswer::whereBetween('date_start', [$date_from, $date_to])->where('mt_category_id', $_REQUEST['category'])->with(['MtHeader', 'MtCategory'])->get();        
+            $datas = MtAnswer::whereBetween('date_start', [$date_from, $date_to])->where('mt_category_id', $_REQUEST['category'])->with(['MtHeader', 'MtCategory'])->orderBy('date_start', 'Desc')->get();        
             } else {
-            $datas = MtAnswer::whereBetween('date_start', [$date_from, $date_to])->with(['MtHeader', 'MtCategory'])->get();        
+            $datas = MtAnswer::whereBetween('date_start', [$date_from, $date_to])->with(['MtHeader', 'MtCategory'])->orderBy('date_start', 'Desc')->get();        
             }  
             
             $users = DB::connection('external_pgsql')->table('users')->get();
