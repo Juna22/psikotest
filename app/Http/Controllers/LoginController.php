@@ -27,7 +27,7 @@ class LoginController extends Controller
         }
 
         // Jika login internal gagal, coba login ke API eksternal
-        $response = Http::post('http://192.168.50.177/HRMS-Arwana/public/api/fetch-login', [
+        $response = Http::post('http://192.168.50.192/HRMS-Arwana/public/api/fetch-login', [
             'username' => $request->username,
             'password' => $request->password,
         ]);

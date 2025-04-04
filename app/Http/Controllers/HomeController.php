@@ -779,6 +779,7 @@ class HomeController extends Controller
     {
 
         $datas = MtTestHeader::where('no_ktp', session('user')['user']['employee_code'])->orderBy('tgl_mulai', 'desc')->with(['group_test', 'mtAnswer'])->get();
+        // dd($datas);
         return DataTables::of($datas)
             ->addIndexColumn()
             ->addColumn('category', function ($row) {
@@ -793,13 +794,13 @@ class HomeController extends Controller
             ->addColumn('status', function ($row) {
                 $status = '';
 
-                if ((!empty($row->mtAnswer)) && ($row->mtAnswer->status == 't')) {
-                    $status = '<span class="badge bg-success">LULUS</span>';
-                } elseif ((!empty($row->mtAnswer)) && ($row->mtAnswer->status == 'f')) {
-                    $status == '<span class="badge bg-danger">TIDAK LULUS</span>';
-                } else {
-                    $status = '<span class="badge bg-secondary">Correct</span>';
-                }
+                    if ($row->mtAnswer->status == 't') {
+                        $status = '<span class="badge bg-success">LULUS</span>';
+                    } else if($row->mtAnswer->status == 'f') {
+                        $status = '<span class="badge bg-danger">TIDAK LULUS</span>';
+                    }else{
+                        $status = '<span class="badge bg-secondary">Correct</span>';
+                    }
 
                 return $status;
             })

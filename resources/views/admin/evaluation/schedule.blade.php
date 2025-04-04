@@ -241,7 +241,7 @@ $oldgroup = old('group_kode');
                     },
                     url: "{{ url('admin/mttest/getpesertatest') }}",
                     success: function(data) {
-                        tr.find('.nik').val(data.user.no_ktp);
+                        tr.find('.nik').val(data.user.employee_code);
                         tr.find('.email').val(data.user.email);
 
                         const indexToDelete = dataUser.findIndex(item => item.user_id === parseInt(nik));

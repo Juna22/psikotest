@@ -87,7 +87,7 @@ $oldgroup = old('group_kode');
                                             foreach ($jadwal->scheduleDetail as $index => $valSchedule) { ?>
                                                 <tr>
                                                     <td class="text-center">{{$no}}</td>
-                                                    <td>{{$valSchedule->user->no_ktp}}</td>
+                                                    <td>{{$valSchedule->user->employee_code}}</td>
                                                     <td>{{$valSchedule->user->name}}</td>
                                                     @if($indicators[$i]['weight'] !== null)
                                                     <td class="text-center">
